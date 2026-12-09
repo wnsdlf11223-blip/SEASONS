@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사계절 아지트</title>
+<meta name="claude:search" content="사계절 길드의 공대 일정과 참가자를 계절별(봄·여름·가을·겨울)로 보여주는 어두운 카드형 길드 허브 페이지입니다. 카텔, 두꺼비, 요괴 공대의 다음 일정 카운트다운과 참가자 목록을 확인합니다. 메이플 공대 일정 사이트와 비슷한 구성입니다.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f5f8;--card:#fff;--card2:#f0f1f6;--line:#dcdfe8;--tx:#16181f;--mut:#5d6272;--acc:#5865f2;--accbg:#eef0ff;
+--spring:#d9508a;--summer:#1f8a4c;--fall:#c9731a;--winter:#2f6fdc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0f13;--card:#181a20;--card2:#20232b;--line:#2b2e38;--tx:#eceef3;--mut:#9a9fae;--acc:#7a86ff;--accbg:#1b1e33;--spring:#ef7fae;--summer:#45c27a;--fall:#f0a04b;--winter:#6ea2ff}}
+:root[data-theme="dark"]{--bg:#0e0f13;--card:#181a20;--card2:#20232b;--line:#2b2e38;--tx:#eceef3;--mut:#9a9fae;--acc:#7a86ff;--accbg:#1b1e33;--spring:#ef7fae;--summer:#45c27a;--fall:#f0a04b;--winter:#6ea2ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:36px 20px 64px}
+header{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+.mark{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:64px;height:64px;flex:none;padding:5px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.mark i{border-radius:6px}.mark i:nth-child(1){background:var(--spring)}.mark i:nth-child(2){background:var(--summer)}.mark i:nth-child(3){background:var(--fall)}.mark i:nth-child(4){background:var(--winter)}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.top{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.card.acc{background:var(--accbg);border-color:var(--acc)}
+.tag{font-size:13px;font-weight:700;color:var(--mut)}.acc .tag{color:var(--acc)}
+.card h2{margin:6px 0 14px;font-size:22px}
+.ck{list-style:none;margin:0 0 14px;padding:0}.ck li{padding:3px 0 3px 22px;position:relative}.ck li::before{content:"✓";position:absolute;left:0;color:var(--mut)}
+.note{color:var(--mut);font-size:14px;margin:0 0 16px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quick button,.quick a{font:inherit;font-weight:600;padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer;text-align:center;text-decoration:none;line-height:1.3}
+.quick button:hover,.quick a:hover{background:var(--card2)}
+.quick [data-s="spring"]{border-color:var(--spring)}.quick [data-s="summer"]{border-color:var(--summer)}.quick [data-s="fall"]{border-color:var(--fall)}.quick [data-s="winter"]{border-color:var(--winter)}
+.btn{display:block;text-align:center;font-weight:700;padding:14px;border-radius:14px;background:var(--acc);color:#fff;text-decoration:none;margin-top:18px}
+.btn:hover{filter:brightness(1.08)}
+.next{margin:18px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:18px 24px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
+.next b{font-size:18px}.next .cd{margin-left:auto;font-size:22px;font-weight:800;color:var(--s,var(--acc));font-variant-numeric:tabular-nums}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:26px 0 16px}
+.tabs button{font:inherit;font-weight:700;font-size:17px;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--c);border-color:var(--c);color:#fff}
+.tabs button:focus-visible,.quick button:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.raid{border-top:4px solid var(--s);padding:20px 22px}
+.raid h3{margin:0 0 2px;font-size:19px}
+.meta{color:var(--mut);font-size:14px;margin:0 0 12px}
+.when{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.when div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:var(--card2);font-weight:600}
+.when small{color:var(--mut);font-weight:500;white-space:nowrap}
+.when .none{color:var(--mut);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+.chips em{font-style:normal;color:var(--mut);margin-left:4px;font-size:12.5px}
+.chips .seek{border-style:dashed;color:var(--s);border-color:var(--s)}
+.foot{margin-top:26px;color:var(--mut);font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+.foot a{color:var(--acc)}
+@media (max-width:720px){.top{grid-template-columns:1fr}.quick{grid-template-columns:repeat(2,1fr)}.tabs button{font-size:15px}.next .cd{margin-left:0}h1{font-size:24px}}
+@media (prefers-reduced-motion:no-preference){.tabs button{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div><h1>사계절 아지트</h1><p>사계절 길드 · 카텔·두꺼비·요괴 공대 일정과 참가자</p></div>
+</header>
+
+<section class="top">
+  <div class="card">
+    <div class="tag">누구나 · 로그인 없이</div>
+    <h2>바로 보기</h2>
+    <ul class="ck">
+      <li>계절별 공대 일정과 다음 공대 카운트다운</li>
+      <li>공대별 공대장 · 인원 · 참가자 직업</li>
+      <li>구인 중인 직업 한눈에 보기</li>
+      <li>스펙 기준과 충족 인원은 구글 시트에서</li>
+    </ul>
+    <p class="note">구글 시트와 연결되어 있어서, 시트를 고치면 이 화면도 자동으로 바뀝니다. (최대 몇 분 걸릴 수 있어요)</p>
+    <div class="quick">
+      <button data-s="spring">봄 공대</button><button data-s="summer">여름 공대</button><button data-s="fall">가을 공대</button><button data-s="winter">겨울 공대</button>
+      <a href="https://docs.google.com/spreadsheets/d/15lqPLLPkFwOXnlqYuFq3kpmBm7YClIy0r-CStN_KXxs/edit?gid=51985967" target="_blank" rel="noopener">스펙 기준</a>
+      <a href="https://docs.google.com/spreadsheets/d/15lqPLLPkFwOXnlqYuFq3kpmBm7YClIy0r-CStN_KXxs/edit?gid=100366919" target="_blank" rel="noopener">스펙 리스트</a>
+      <a href="https://docs.google.com/spreadsheets/d/15lqPLLPkFwOXnlqYuFq3kpmBm7YClIy0r-CStN_KXxs/edit?gid=1337969277" target="_blank" rel="noopener">공대 현황</a>
+      <button id="theme">화면 모드</button>
+    </div>
+  </div>
+  <div class="card acc">
+    <div class="tag">길드원 전용</div>
+    <h2>시트에서 관리하기</h2>
+    <ul class="ck">
+      <li>일정과 참가자는 구글 시트에 입력</li>
+      <li>시트를 고치면 캘린더에 자동 반영</li>
+      <li>디스코드로 일정 변경과 시작 전 알림</li>
+    </ul>
+    <p class="note">닉네임을 입력하면 레벨, 직업, 스펙이 시트에서 자동으로 채워집니다. 노란 칸만 입력하세요.</p>
+    <a class="btn" href="https://docs.google.com/spreadsheets/d/15lqPLLPkFwOXnlqYuFq3kpmBm7YClIy0r-CStN_KXxs/edit?gid=1337969277" target="_blank" rel="noopener">공대 현황 시트 열기</a>
+  </div>
+</section>
+
+<div class="next" id="next" aria-live="polite"></div>
+
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="grid" id="grid" role="tabpanel"></div>
+
+<div class="foot"><span id="st">일정은 한국 시간(KST) 기준입니다.</span><span>참가자 구성은 수시로 바뀝니다. 최종 확인은 시트에서 해주세요.</span></div>
+</div>
+
+<script>
+var SEASONS=[{k:"spring",n:"봄"},{k:"summer",n:"여름"},{k:"fall",n:"가을"},{k:"winter",n:"겨울"}];
+var RAIDS=[
+{s:"spring",b:"카텔",leader:"시연쨩",cnt:"6/8",when:[],note:"주말 2트 예정",r:[["시연쨩","캡틴"],["캐논발사","캡틴"],["차파는남자","나로"],["차팔라","팔라딘"],["햄떵2","닼나"]],seek:["바이퍼","히어로","아란"]},
+{s:"spring",b:"두꺼비",leader:"시연쨩",cnt:"",when:["2026-12-09T21:30:00+09:00"],r:[["시연쨩","캡틴"],["백구씨","바이퍼"],["캐논발사","캡틴"],["차파는남자","나로"],["차팔라","팔라딘"]],seek:["닼나","아란","비숍"]},
+{s:"spring",b:"요괴",leader:"시연쨩",cnt:"10/12",when:["2026-12-13T19:30:00+09:00"],r:[["시연쨩","캡틴"],["시츄니","비숍"],["캐논발사","캡틴"],["준짱아","나로"],["백구씨","바이퍼"],["차팔라","팔라딘"],["내게있어줘요","에반"],["추세준호","신궁"],["큰아빠","아란"],["무드조명","닼나"]],seek:[],p:["1파티: 무드조명, 큰아빠, 시연쨩, 캐논발사, 차파는남자, 추세준호","2파티: 차팔라, 시츄니, 백구씨, 내게있어줘요"]},
+{s:"summer",b:"카텔",leader:"대왕일두근",cnt:"7/8",when:["2026-12-08T22:30:00+09:00","2026-12-12T22:30:00+09:00"],r:[["대왕일두근","캡틴"],["서울송사장","나로"],["준짱아","나로"],["차예삐","신궁"],["내게있어줘요","에반"],["팔라딘홍","팔라딘"],["사오정떤뚜","다크나이트"]],seek:[]},
+{s:"summer",b:"두꺼비",leader:"대왕일두근",cnt:"",when:["2026-12-10T22:30:00+09:00"],r:[["대왕일두근","캡틴"],["서울송사장","나로"],["차예삐","신궁"],["내게있어줘요","에반"],["햄떵2","닼나"],["서버급","아란"],["준짱구","비숍"]],seek:[]},
+{s:"summer",b:"요괴",leader:"대왕일두근",cnt:"9/12",when:["2026-12-11T22:30:00+09:00"],r:[["대왕일두근","캡틴"],["차예삐","신궁"],["백구씨","바이퍼"],["까브러","히어로"],["에반일등","에반"],["부산원이","아란"],["서버급","아란"],["햄떵2",""],["대도서관",""]],seek:["닼나","팔라","격수"],p:["1파티: 닼나, 아란, 캡틴, 히어로, 팔라딘, 비숍(스왑)","2파티: 닼나, 아란, 나로, 나로, 에반, 궁수(스왑)"]},
+{s:"fall",b:"카텔",leader:"배렁",cnt:"8/7",when:["2026-12-13T18:30:00+09:00"],memo:"2트",r:[["패렁","에반"],["어어밀지마","팔라"],["샤프예","보마"],["고마하시지예","나로"],["방귀살포","아란"],["리찌니","닼나"],["새벽운","에반"]],seek:["아란 용병"]},
+{s:"fall",b:"두꺼비",leader:"패렁",cnt:"",when:["2026-12-13T17:00:00+09:00"],r:[["패렁","에반"],["고마하시지예","나로"],["샤프예","보마"],["방귀살포","아란"],["시츄니","비숍"],["덕구나이트","닼나"]],seek:["아란 용병"]},
+{s:"winter",b:"카텔",leader:"",cnt:"0/8",when:[],r:[],seek:[]},
+{s:"winter",b:"두꺼비",leader:"",cnt:"",when:[],r:[],seek:[]}
+];
+var DOW=["일","월","화","수","목","금","토"];
+function kst(d){return new Date(d.getTime()+9*3600000)}
+function fmt(iso){var k=kst(new Date(iso));var p=function(n){return n<10?"0"+n:n};
+ return (k.getUTCMonth()+1)+"/"+k.getUTCDate()+"("+DOW[k.getUTCDay()]+") "+p(k.getUTCHours())+":"+p(k.getUTCMinutes())}
+function rel(iso){var ms=new Date(iso)-new Date();if(ms<0)return "지남";
+ var m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+ return d>0?d+"일 "+h+"시간 후":(h>0?h+"시간 "+m%60+"분 후":m+"분 후")}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+// 구글 Apps Script 웹 앱 주소를 아래 따옴표 안에 붙여넣으세요. (비어 있으면 아래 저장된 내용만 보여줍니다)
+var API_URL="";
+function st(t){var e=document.getElementById("st");if(e)e.textContent=t}
+function load(){
+ if(!/^https:\/\//.test(API_URL))return;
+ fetch(API_URL).then(function(r){return r.json()}).then(function(d){
+  if(!d||!Array.isArray(d.raids))throw 0;
+  RAIDS=d.raids;grid();next();
+  var k=kst(new Date(d.updated));st("시트와 연결됨 · 마지막 갱신 "+(k.getUTCMonth()+1)+"/"+k.getUTCDate()+" "+String(k.getUTCHours()).padStart(2,"0")+":"+String(k.getUTCMinutes()).padStart(2,"0")+" (KST)");
+ }).catch(function(){st("시트에 연결하지 못해 저장된 내용을 보여주고 있어요.")});
+}
+var cur="summer";
+try{var q=location.hash.replace("#","");if(SEASONS.some(function(x){return x.k===q}))cur=q}catch(e){}
+function tabs(){var t=document.getElementById("tabs");t.innerHTML="";
+ SEASONS.forEach(function(x){var b=document.createElement("button");b.textContent=x.n;b.setAttribute("role","tab");
+  b.setAttribute("aria-selected",x.k===cur);b.style.setProperty("--c","var(--"+x.k+")");
+  b.onclick=function(){go(x.k)};t.appendChild(b)})}
+function go(k,scroll){cur=k;try{history.replaceState(null,"","#"+k)}catch(e){}tabs();grid();if(scroll)document.getElementById("tabs").scrollIntoView({behavior:"smooth",block:"start"})}
+function grid(){var g=document.getElementById("grid");g.style.setProperty("--s","var(--"+cur+")");
+ var list=RAIDS.filter(function(r){return r.s===cur});
+ g.innerHTML=list.map(function(r){
+  var w=r.when.length?r.when.map(function(i,n){return "<div><span>"+(r.when.length>1?(n+1)+"회차 · ":"")+fmt(i)+(r.memo?" "+esc(r.memo):"")+"</span><small>"+rel(i)+"</small></div>"}).join(""):"<div><span class='none'>"+esc(r.note||"일정 미정")+"</span></div>";
+  var chips=r.r.map(function(m){return "<span>"+esc(m[0])+"<em>"+esc(m[1])+"</em></span>"}).concat(r.seek.map(function(s){return "<span class='seek'>"+esc(s)+" 구인</span>"})).join("");
+  return "<article class='card raid'><h3>"+r.b+" 공대</h3><p class='meta'>"+(r.leader?"공대장 "+esc(r.leader):"공대장 미정")+(r.cnt?" · 인원 "+r.cnt:"")+"</p><div class='when'>"+w+"</div><div class='chips'>"+(chips||"<span class='seek'>참가자 모집 전</span>")+"</div>"+(r.p&&r.p.length?"<p class='meta' style='margin:12px 0 0'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")}
+function next(){var best=null;RAIDS.forEach(function(r){r.when.forEach(function(i){var t=new Date(i);if(t>new Date()&&(!best||t<best.t))best={t:t,i:i,r:r}})});
+ var el=document.getElementById("next");
+ if(!best){el.innerHTML="<b>예정된 공대가 없습니다</b><span>시트의 일정 칸에 날짜와 시간을 적으면 여기에 나타납니다.</span>";return}
+ var sn=SEASONS.filter(function(x){return x.k===best.r.s})[0].n;
+ el.style.setProperty("--s","var(--"+best.r.s+")");
+ el.innerHTML="<span>다음 공대</span><b>"+best.r.b+" · "+sn+"</b><span>"+fmt(best.i)+"</span><span class='cd'>"+rel(best.i)+"</span>"}
+document.querySelectorAll(".quick [data-s]").forEach(function(b){b.onclick=function(){go(b.dataset.s,true)}});
+document.getElementById("theme").onclick=function(){var r=document.documentElement,m=r.getAttribute("data-theme");
+ var dark=m?m==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-theme",dark?"light":"dark")};
+tabs();grid();next();load();setInterval(function(){next();grid()},30000);setInterval(load,300000);
+</script>
+</body>
+</html>
