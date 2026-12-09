@@ -127,7 +127,7 @@ function rel(iso){var ms=new Date(iso)-new Date();if(ms<0)return "지남";
  return d>0?d+"일 "+h+"시간 후":(h>0?h+"시간 "+m%60+"분 후":m+"분 후")}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 // 구글 Apps Script 웹 앱 주소를 아래 따옴표 안에 붙여넣으세요. (비어 있으면 아래 저장된 내용만 보여줍니다)
-var API_URL="";
+var API_URL="https://script.google.com/macros/s/AKfycbwkIYEqBD5rwwGTBUf7fcbtc5fiT3ypT_Dmmb_ATAxFIsTiVuEwkPbiY9x_LvGnYOBOCQ/exec";
 function st(t){var e=document.getElementById("st");if(e)e.textContent=t}
 function load(){
  if(!/^https:\/\//.test(API_URL))return;
