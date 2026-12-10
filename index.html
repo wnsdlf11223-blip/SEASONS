@@ -59,6 +59,10 @@ button{cursor:pointer}
 .pg{height:8px;background:var(--sub);border-radius:9px;overflow:hidden;margin-bottom:10px}.pg i{display:block;height:100%;width:0;background:var(--acc)}
 .t .bar{justify-content:center}
 .note{color:var(--mut);font-size:15px}
+.bs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.bc{text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);line-height:1.5}
+.bc.on{border-color:var(--acc);background:var(--sub)}.bc b{display:block;font-size:18px}.bc small{color:var(--mut);font-size:14px}
+.bc .ok{color:var(--summer);font-weight:800;font-size:14.5px}.bc .no{color:var(--mut);font-size:14.5px}
 [hidden]{display:none!important}
 @media(max-width:640px){.row{grid-template-columns:76px 1fr}.act{grid-column:1/-1;justify-content:flex-start}.t .n{font-size:40px}}
 </style>
@@ -89,12 +93,15 @@ button{cursor:pointer}
     <label>음성 안내 <select id="ld"><option value="3">3초 전</option><option value="5">5초 전</option><option value="10">10초 전</option></select></label>
     <button class="b" id="test">음성 테스트</button>
   </div>
-  <div class="c"><h2>타이머 추가</h2>
-    <div class="bar"><input id="an" placeholder="이름 (예: 패턴 A)" size="14"><input id="am" type="number" min="0" max="99" value="0" style="width:72px" aria-label="분"> 분 <input id="as" type="number" min="0" max="59" value="30" style="width:72px" aria-label="초"> 초
-    <label><input type="checkbox" id="ar" checked> 끝나면 반복</label><button class="b p" id="add">+ 추가</button></div>
-    <p class="note">시간이 되면 “이름 지금!”처럼 음성으로 알려줘요. 처음에 시작 버튼을 한 번 눌러야 소리가 납니다. 타이머는 이 기기에 저장됩니다.</p>
+  <div id="bl"></div>
+  <div class="c" id="bp">
+    <div class="bar" style="justify-content:space-between"><h2 id="bt" style="margin:0"></h2><button class="b" id="bdel">이 보스 삭제</button></div>
+    <p class="note">패턴을 추가해 두면 보스를 고를 때마다 자동으로 세팅돼요. 시간이 되면 “이름 지금!”처럼 음성으로 알려줍니다. 처음에 시작 버튼을 한 번 눌러야 소리가 나고, 기기마다 따로 저장됩니다.</p>
+    <div class="bar"><input id="an" placeholder="패턴 이름 (예: 텔포)" size="14"><input id="am" type="number" min="0" max="99" value="0" style="width:72px" aria-label="분"> 분 <input id="as" type="number" min="0" max="59" value="30" style="width:72px" aria-label="초"> 초
+    <label><input type="checkbox" id="ar" checked> 끝나면 반복</label><button class="b p" id="add">+ 패턴 추가</button></div>
   </div>
   <div class="tm" id="tm"></div>
+  <div class="c" style="margin-top:14px"><h2>보스 추가</h2><div class="bar"><input id="bn" placeholder="보스 이름"><input id="bm" placeholder="제한시간 (예: 1시간 30분)"><select id="bg" aria-label="구분"><option>주간</option><option>일일</option><option>기타</option></select><button class="b p" id="badd">+ 보스 추가</button></div></div>
 </main>
 </div>
 
@@ -138,19 +145,30 @@ function sched(){bf();var now=Date.now(),L=[];
   return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div><div class='chips'>"+(ch||"<span class='seek'>참가자 모집 전</span>")+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>"}
 function load(){fetch(API_URL).then(function(r){return r.json()}).then(function(d){if(!d||!d.raids)throw 0;RAIDS=d.raids;LS.s("raids",RAIDS);var k=kst(new Date(d.updated));$("#st").textContent="시트와 연결됨 · 마지막 갱신 "+(k.getUTCMonth()+1)+"/"+k.getUTCDate()+" "+p2(k.getUTCHours())+":"+p2(k.getUTCMinutes())+" (KST)";sched()}).catch(function(){$("#st").textContent="시트에 연결하지 못해 저장된 내용을 보여주고 있어요."})}
 
-/* ---------- 타이머 ---------- */
-var T=LS.g("timers",[{n:"예시 30초",s:30,r:1},{n:"예시 1분",s:60,r:0}]),run={},said={},vol=LS.g("vol",0.8),mute=LS.g("mute",false),ld=LS.g("ld",3),ac;
+/* ---------- 타이머 (보스별) ---------- */
+var B=LS.g("bosses",[{n:"카텔",g:"주간",lim:"",t:[]},{n:"두꺼비",g:"주간",lim:"",t:[]},{n:"요괴",g:"주간",lim:"",t:[]},{n:"자유 타이머",g:"기타",lim:"직접 만들어 쓰기",t:[{n:"예시 30초",s:30,r:1},{n:"예시 1분",s:60,r:0}]}]),
+sel=LS.g("sel",0),run={},said={},vol=LS.g("vol",0.8),mute=LS.g("mute",false),ld=LS.g("ld",3),ac;
+if(sel>=B.length)sel=0;
+function TL(){return B[sel]?B[sel].t:[]}
+function sv(){LS.s("bosses",B);LS.s("sel",sel)}
 function say(x){if(mute)return;try{var u=new SpeechSynthesisUtterance(x);u.lang="ko-KR";u.volume=vol;u.rate=1.15;speechSynthesis.speak(u)}catch(e){}}
 function beep(){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=vol*.3;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
 function prime(){try{speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch(e){}}
 function mm(s){return p2(Math.floor(s/60))+":"+p2(s%60)}
-function tmr(){$("#tm").innerHTML=T.map(function(t,i){return"<div class='t' id='t"+i+"'><h3><span>"+esc(t.n)+(t.r?" 🔁":"")+"</span><button class='x' data-d='"+i+"' aria-label='삭제'>✕</button></h3><div class='n' id='n"+i+"'>"+mm(t.s)+"</div><div class='pg'><i id='p"+i+"'></i></div><div class='bar'><button class='b p' data-s='"+i+"'>▶ 시작</button><button class='b' data-r='"+i+"'>↻</button></div></div>"}).join("")||"<p class='note'>타이머를 추가해 주세요.</p>";
- $("#tm").querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){prime();go(+b.dataset.s)}});
- $("#tm").querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){rs(+b.dataset.r)}});
- $("#tm").querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){T.splice(+b.dataset.d,1);run={};said={};LS.s("timers",T);tmr()}})}
-function go(i){run[i]=Date.now()+T[i].s*1000;said[i]={}}
-function rs(i){delete run[i];said[i]={};var n=$("#n"+i);if(n){n.textContent=mm(T[i].s);$("#p"+i).style.width="0";$("#t"+i).className="t"}}
-function tick(){var now=Date.now();T.forEach(function(t,i){if(!(i in run))return;var ms=run[i]-now,left=Math.ceil(ms/1000),el=$("#t"+i);if(!el)return;
+function bl(){var h="";["주간","일일","기타"].forEach(function(g){var L=[];B.forEach(function(b,i){if(b.g===g)L.push(i)});if(!L.length)return;
+ h+="<div class='c'><h2>"+g+" 보스</h2><div class='bs'>"+L.map(function(i){var b=B[i];return"<button class='bc"+(i===sel?" on":"")+"' data-i='"+i+"'><b>"+esc(b.n)+"</b><small>"+esc(b.lim||"제한시간 미설정")+"</small><br><span class='"+(b.t.length?"ok":"no")+"'>"+(b.t.length?"패턴 "+b.t.length+"개 세팅됨":"패턴 없음")+"</span></button>"}).join("")+"</div></div>"});
+ $("#bl").innerHTML=h;
+ $("#bl").querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){sel=+b.dataset.i;run={};said={};sv();bl();tmr()}})}
+function tmr(){var b=B[sel];$("#bp").hidden=!b;
+ if(!b){$("#tm").innerHTML="<p class='note'>보스를 추가해 주세요.</p>";return}
+ $("#bt").textContent=b.n+" 패턴 타이머";
+ $("#tm").innerHTML=b.t.map(function(t,i){return"<div class='t' id='t"+i+"'><h3><span>"+esc(t.n)+(t.r?" 🔁":"")+"</span><button class='x' data-d='"+i+"' aria-label='삭제'>✕</button></h3><div class='n' id='n"+i+"'>"+mm(t.s)+"</div><div class='pg'><i id='p"+i+"'></i></div><div class='bar'><button class='b p' data-s='"+i+"'>▶ 시작</button><button class='b' data-r='"+i+"' aria-label='리셋'>↻</button></div></div>"}).join("")||"<p class='note'>아직 패턴이 없어요. 위에서 패턴 이름과 시간을 추가해 주세요.</p>";
+ $("#tm").querySelectorAll("[data-s]").forEach(function(x){x.onclick=function(){prime();go(+x.dataset.s)}});
+ $("#tm").querySelectorAll("[data-r]").forEach(function(x){x.onclick=function(){rs(+x.dataset.r)}});
+ $("#tm").querySelectorAll("[data-d]").forEach(function(x){x.onclick=function(){b.t.splice(+x.dataset.d,1);run={};said={};sv();bl();tmr()}})}
+function go(i){run[i]=Date.now()+TL()[i].s*1000;said[i]={}}
+function rs(i){delete run[i];said[i]={};var n=$("#n"+i);if(n){n.textContent=mm(TL()[i].s);$("#p"+i).style.width="0";$("#t"+i).className="t"}}
+function tick(){var now=Date.now();TL().forEach(function(t,i){if(!(i in run))return;var ms=run[i]-now,left=Math.ceil(ms/1000),el=$("#t"+i);if(!el)return;
  $("#n"+i).textContent=mm(Math.max(left,0));$("#p"+i).style.width=Math.min(100,100-ms/(t.s*10))+"%";el.className="t go"+(left<=ld?" warn":"");
  var sd=said[i]=said[i]||{};
  if(t.s>ld&&left===ld&&!sd.a){sd.a=1;say(t.n+" "+ld+"초 전")}
@@ -161,16 +179,18 @@ function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#n1").className=
 $("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};
 $("#me").value=me;$("#me").oninput=function(){me=this.value.trim();LS.s("me",me);sched()};
 $("#th").onclick=function(){var r=document.documentElement,c=r.getAttribute("data-t"),d=c?c==="d":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-t",d?"l":"d")};
-$("#all").onclick=function(){prime();T.forEach(function(t,i){go(i)})};
-$("#stop").onclick=function(){run={};T.forEach(function(t,i){rs(i)})};
+$("#all").onclick=function(){prime();TL().forEach(function(t,i){go(i)})};
+$("#stop").onclick=function(){run={};TL().forEach(function(t,i){rs(i)})};
 function snd(){$("#mt").textContent=mute?"🔇 소리 꺼짐":"🔊 소리 켜짐"}
 $("#mt").onclick=function(){mute=!mute;LS.s("mute",mute);snd()};snd();
 $("#vol").value=vol;$("#vol").oninput=function(){vol=+this.value;LS.s("vol",vol)};
 $("#ld").value=ld;$("#ld").onchange=function(){ld=+this.value;LS.s("ld",ld)};
 $("#test").onclick=function(){prime();beep();say("테스트입니다. 패턴 10초 전")};
-$("#add").onclick=function(){var s=(+$("#am").value||0)*60+(+$("#as").value||0);if(s<1)return;T.push({n:$("#an").value.trim()||"타이머 "+(T.length+1),s:s,r:$("#ar").checked?1:0});LS.s("timers",T);$("#an").value="";tmr()};
-document.addEventListener("keydown",function(e){if(e.key==="F8"){e.preventDefault();prime();T.forEach(function(t,i){go(i)})}});
-sched();tmr();load();setInterval(tick,250);setInterval(sched,3e4);setInterval(load,3e5);
+$("#add").onclick=function(){var b=B[sel];if(!b)return;var q=(+$("#am").value||0)*60+(+$("#as").value||0);if(q<1)return;b.t.push({n:$("#an").value.trim()||"패턴 "+(b.t.length+1),s:q,r:$("#ar").checked?1:0});$("#an").value="";sv();bl();tmr()};
+$("#badd").onclick=function(){var n=$("#bn").value.trim();if(!n)return;B.push({n:n,g:$("#bg").value,lim:$("#bm").value.trim(),t:[]});sel=B.length-1;$("#bn").value="";$("#bm").value="";run={};said={};sv();bl();tmr()};
+$("#bdel").onclick=function(){var b=B[sel];if(!b||!confirm("“"+b.n+"” 보스와 패턴을 삭제할까요?"))return;B.splice(sel,1);sel=0;run={};said={};sv();bl();tmr()};
+document.addEventListener("keydown",function(e){if(e.key==="F8"){e.preventDefault();prime();TL().forEach(function(t,i){go(i)})}});
+sched();bl();tmr();load();setInterval(tick,250);setInterval(sched,3e4);setInterval(load,3e5);
 </script>
 </body>
 </html>
