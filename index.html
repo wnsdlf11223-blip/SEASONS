@@ -50,6 +50,7 @@ button{cursor:pointer}
 .mb.mine{border-color:var(--acc)}.mb:has(input:checked){border-color:var(--summer);background:var(--card)}
 .ckh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-weight:800}
 .ckh button{font-size:13px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--sub);color:var(--tx)}
+.hw{margin:18px 0 8px;font-size:18px;font-weight:800}.hm.mine{background:var(--acc);color:#fff}.hm.mine em{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:15px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--sub)}
 .chips em{font-style:normal;color:var(--mut);font-size:13px;margin-left:4px}
@@ -79,7 +80,7 @@ button{cursor:pointer}
   <h1>🍁 사계절 라운지<small>사계절 길드 · 공대 일정 관리와 보스 타이머</small></h1>
   <button class="b" id="th" aria-label="화면 모드 바꾸기">🌓 화면 모드</button>
 </header>
-<div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button></div>
+<div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button><button id="n3">🗂 지난 공대</button></div>
 
 <main id="v1">
   <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note">입력하면 내 이름의 참석 체크박스를 직접 체크할 수 있어요. (공대장은 전체 체크 가능)</span></div>
@@ -89,6 +90,14 @@ button{cursor:pointer}
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"></div>
   <p class="note" id="st">일정은 한국 시간(KST) 기준입니다.</p>
+</main>
+
+<main id="v3" hidden>
+  <div class="c bar"><label for="hq"><b>닉네임 검색</b></label><input id="hq" placeholder="닉네임 (비우면 전체)" autocomplete="off"><button class="b" id="hme">내 기록</button>
+    <select id="hb" aria-label="보스"><option>전체</option><option>카텔</option><option>두꺼비</option><option>요괴</option></select></div>
+  <div class="c" id="hs"></div>
+  <div id="hl"></div>
+  <p class="note" id="hst">매주 초기화되는 공대의 참가자와 스펙은 일정이 시작되면 자동으로 기록돼요.</p>
 </main>
 
 <main id="v2" hidden>
@@ -184,9 +193,23 @@ function tick(){var now=Date.now();TL().forEach(function(t,i){if(!(i in run))ret
  if(t.s>ld&&left===ld&&!sd.a){sd.a=1;say(t.n+" "+ld+"초 전")}
  if(left<=3&&left>=1&&!sd[left]&&t.s>3){sd[left]=1;say(String(left))}
  if(left<=0){beep();say(t.n+" 지금!");if(t.r){go(i)}else{delete run[i];$("#n"+i).textContent="00:00";el.className="t"}}})}
+/* ---------- 지난 공대 ---------- */
+var HIST=null;
+function wk(iso){var k=kst(new Date(iso)),dw=(k.getUTCDay()+6)%7,a=new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-dw)),b=new Date(a.getTime()+6*864e5);return[a.getTime(),(a.getUTCMonth()+1)+"/"+a.getUTCDate()+" ~ "+(b.getUTCMonth()+1)+"/"+b.getUTCDate()+" 주"]}
+function loadH(){$("#hst").textContent="기록을 불러오는 중...";fetch(API_URL+"?mode=history").then(function(r){return r.json()}).then(function(d){HIST=d.hist||[];LS.s("hist",HIST);$("#hst").textContent="일정이 시작된 공대는 자동으로 기록돼요. (최근 400건)";hist()}).catch(function(){HIST=LS.g("hist",[]);$("#hst").textContent="기록을 불러오지 못해 저장된 내용을 보여주고 있어요.";hist()})}
+function hist(){var q=$("#hq").value.trim(),bs=$("#hb").value,all=HIST||[];
+ var L=all.filter(function(r){return(bs==="전체"||r.b===bs)&&(!q||(r.leader||"").indexOf(q)>=0||r.r.some(function(m){return m[0].indexOf(q)>=0}))});
+ var cnt={},bc={};L.forEach(function(r){r.r.forEach(function(m){if(!q||m[0].indexOf(q)>=0){cnt[m[0]]=(cnt[m[0]]||0)+1}});bc[r.b]=(bc[r.b]||0)+1});
+ var tp=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,q?5:8);
+ $("#hs").innerHTML=!all.length?"<span class='note'>아직 기록된 공대가 없어요. 일정이 시작되면 자동으로 쌓입니다.</span>":
+  "<b>"+(q?"‘"+esc(q)+"’ ":"")+"기록 "+L.length+"건</b> <span class='note'>"+Object.keys(bc).map(function(k){return k+" "+bc[k]}).join(" · ")+"</span>"+(tp.length?"<div class='chips'>"+tp.map(function(n){return"<span>"+esc(n)+"<em>"+cnt[n]+"회</em></span>"}).join("")+"</div>":"");
+ var g={},keys=[];L.forEach(function(r){var w=wk(r.t);if(!g[w[0]]){g[w[0]]={l:w[1],a:[]};keys.push(w[0])}g[w[0]].a.push(r)});
+ keys.sort(function(a,b){return b-a});
+ $("#hl").innerHTML=keys.map(function(k){return"<h2 class='hw'>"+g[k].l+"</h2><div class='grid'>"+g[k].a.map(function(r){var q2=dt(r.t),ck={};(r.ck||[]).forEach(function(n){ck[n]=1});
+  return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+esc(r.b)+" · "+sn(r.s)+"</h3><p class='meta'>"+q2.d+" "+q2.t+" · 공대장 "+esc(r.leader||"-")+(r.cnt?" · 인원 "+esc(r.cnt):"")+(r.ck&&r.ck.length?" · 참석확인 "+r.ck.length+"/"+r.r.length:"")+(r.memo?" · "+esc(r.memo):"")+"</p><div class='chips'>"+r.r.map(function(m){return"<span class='hm"+(q&&m[0].indexOf(q)>=0?" mine":"")+"' title='"+esc(m[3]||"")+"'>"+(ck[m[0]]?"✓ ":"")+esc(m[0])+"<em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em></span>"}).join("")+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")+"</div>"}).join("")}
 /* ---------- 연결 ---------- */
-function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":""}
-$("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};
+function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#v3").hidden=v!==3;$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":"";$("#n3").className=v===3?"on":"";if(v===3)loadH()}
+$("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};$("#n3").onclick=function(){view(3)};$("#hq").oninput=hist;$("#hb").onchange=hist;$("#hme").onclick=function(){$("#hq").value=me;hist()};
 $("#me").value=me;$("#me").oninput=function(){me=this.value.trim();LS.s("me",me);sched()};
 $("#th").onclick=function(){var r=document.documentElement,c=r.getAttribute("data-t"),d=c?c==="d":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-t",d?"l":"d")};
 $("#all").onclick=function(){prime();TL().forEach(function(t,i){go(i)})};
