@@ -82,7 +82,7 @@ button{cursor:pointer}
 <div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button></div>
 
 <main id="v1">
-  <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note">이 기기에만 저장됩니다.</span></div>
+  <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note">입력하면 내 이름의 참석 체크박스를 직접 체크할 수 있어요. (공대장은 전체 체크 가능)</span></div>
   <div class="c bar" id="bf" role="group" aria-label="보스 필터"></div>
   <div class="c next" id="next" aria-live="polite"></div>
   <div class="c"><h2>다가오는 일정</h2><ul class="rows" id="up"></ul></div>
@@ -116,7 +116,7 @@ var API_URL="https://script.google.com/macros/s/AKfycbwkIYEqBD5rwwGTBUf7fcbtc5fi
 var $=function(s){return document.querySelector(s)};
 var SE=[["spring","봄"],["summer","여름"],["fall","가을"],["winter","겨울"]];
 var LS={g:function(k,d){try{var v=localStorage.getItem("lg."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},s:function(k,v){try{localStorage.setItem("lg."+k,JSON.stringify(v))}catch(e){}}};
-var RAIDS=LS.g("raids",[]),me=LS.g("me",""),boss="전체",cur=LS.g("cur","summer"),DOW=["일","월","화","수","목","금","토"];
+var CK={},RAIDS=LS.g("raids",[]),me=LS.g("me",""),boss="전체",cur=LS.g("cur","summer"),DOW=["일","월","화","수","목","금","토"];
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function kst(d){return new Date(d.getTime()+9*36e5)}
 function p2(n){return n<10?"0"+n:n}
@@ -147,13 +147,13 @@ function sched(){bf();var now=Date.now(),L=[];
  $("#tabs").querySelectorAll("button").forEach(function(b){b.onclick=function(){cur=b.dataset.s;LS.s("cur",cur);sched()}});
  $("#grid").innerHTML=RAIDS.filter(function(r){return r.s===cur&&(boss==="전체"||r.b===boss)}).map(function(r){
   var w=r.when.length?r.when.map(function(i,n){var q=dt(i);return"<div><span>"+(r.when.length>1?(n+1)+"회차 ":"")+q.d+" "+q.t+"</span><small>"+rel(i)+"</small></div>"}).join(""):"<div><span class='note'>"+esc(r.note||"일정 미정")+"</span></div>";
-  var ky=r.s+"|"+r.b+"|"+r.when.join(","),cc=LS.g("ck",{})[ky]||{},nc=r.r.filter(function(m){return cc[m[0]]}).length;
-  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+"><span><b>"+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
+  var ky=r.s+"|"+r.b+"|"+r.when.join(","),cc={};(CK[ky]||[]).forEach(function(n){cc[n]=1});var nc=r.r.filter(function(m){return cc[m[0]]}).length;
+  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+(me&&(m[0]===me||r.leader===me)?"":" disabled")+"><span><b>"+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
   var ch=r.seek.map(function(s){return"<span class='seek'>"+esc(s)+" 구인</span>"}).join("");
-  return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div>"+(r.r.length?"<div class='ckh'><span>참석 확인 "+nc+"/"+r.r.length+"</span><button data-x='"+esc(ky)+"'>초기화</button></div><div class='mbs'>"+ml+"</div>":"")+"<div class='chips'>"+(ch||(r.r.length?"":"<span class='seek'>참가자 모집 전</span>"))+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>";
- $("#grid").querySelectorAll("input[data-k]").forEach(function(i){i.onchange=function(){var a=LS.g("ck",{}),k=i.dataset.k;a[k]=a[k]||{};if(i.checked)a[k][i.dataset.n]=1;else delete a[k][i.dataset.n];LS.s("ck",a);sched()}});
- $("#grid").querySelectorAll("button[data-x]").forEach(function(b){b.onclick=function(){var a=LS.g("ck",{});delete a[b.dataset.x];LS.s("ck",a);sched()}})}
-function load(){fetch(API_URL).then(function(r){return r.json()}).then(function(d){if(!d||!d.raids)throw 0;RAIDS=d.raids;LS.s("raids",RAIDS);var k=kst(new Date(d.updated));$("#st").textContent="시트와 연결됨 · 마지막 갱신 "+(k.getUTCMonth()+1)+"/"+k.getUTCDate()+" "+p2(k.getUTCHours())+":"+p2(k.getUTCMinutes())+" (KST)";sched()}).catch(function(){$("#st").textContent="시트에 연결하지 못해 저장된 내용을 보여주고 있어요."})}
+  return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div>"+(r.r.length?"<div class='ckh'><span>참석 확인 "+nc+"/"+r.r.length+"</span></div><div class='mbs'>"+ml+"</div>":"")+"<div class='chips'>"+(ch||(r.r.length?"":"<span class='seek'>참가자 모집 전</span>"))+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>";
+ $("#grid").querySelectorAll("input[data-k]").forEach(function(i){i.onchange=function(){var k=i.dataset.k,n=i.dataset.n,on=i.checked;CK[k]=(CK[k]||[]).filter(function(x){return x!==n});if(on)CK[k].push(n);
+  fetch(API_URL,{method:"POST",body:JSON.stringify({key:k,name:n,on:on})}).then(function(r){return r.json()}).then(function(d){if(!d.ok)throw 0;load()}).catch(function(){$("#st").textContent="체크를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."});sched()}})}
+function load(){fetch(API_URL).then(function(r){return r.json()}).then(function(d){if(!d||!d.raids)throw 0;RAIDS=d.raids;CK=d.ck||{};LS.s("raids",RAIDS);var k=kst(new Date(d.updated));$("#st").textContent="시트와 연결됨 · 마지막 갱신 "+(k.getUTCMonth()+1)+"/"+k.getUTCDate()+" "+p2(k.getUTCHours())+":"+p2(k.getUTCMinutes())+" (KST)";sched()}).catch(function(){$("#st").textContent="시트에 연결하지 못해 저장된 내용을 보여주고 있어요."})}
 
 /* ---------- 타이머 (보스별) ---------- */
 var B=LS.g("bosses",[{n:"카텔",g:"주간",lim:"",t:[]},{n:"두꺼비",g:"주간",lim:"",t:[]},{n:"요괴",g:"주간",lim:"",t:[]},{n:"자유 타이머",g:"기타",lim:"직접 만들어 쓰기",t:[{n:"예시 30초",s:30,r:1},{n:"예시 1분",s:60,r:0}]}]),
@@ -200,7 +200,7 @@ $("#add").onclick=function(){var b=B[sel];if(!b)return;var q=(+$("#am").value||0
 $("#badd").onclick=function(){var n=$("#bn").value.trim();if(!n)return;B.push({n:n,g:$("#bg").value,lim:$("#bm").value.trim(),t:[]});sel=B.length-1;$("#bn").value="";$("#bm").value="";run={};said={};sv();bl();tmr()};
 $("#bdel").onclick=function(){var b=B[sel];if(!b||!confirm("“"+b.n+"” 보스와 패턴을 삭제할까요?"))return;B.splice(sel,1);sel=0;run={};said={};sv();bl();tmr()};
 document.addEventListener("keydown",function(e){if(e.key==="F8"){e.preventDefault();prime();TL().forEach(function(t,i){go(i)})}});
-sched();bl();tmr();load();setInterval(tick,250);setInterval(sched,3e4);setInterval(load,3e5);
+sched();bl();tmr();load();setInterval(tick,250);setInterval(sched,3e4);setInterval(load,9e4);
 </script>
 </body>
 </html>
