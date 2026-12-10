@@ -44,6 +44,12 @@ button{cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 .raid{border-top:6px solid var(--s);margin:0}
 .raid h3{margin:0}
+.mbs{display:grid;gap:6px;margin-top:10px}
+.mb{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--sub);cursor:pointer;line-height:1.4}
+.mb input{width:22px;height:22px;margin-top:2px;flex:none}.mb em{font-style:normal;color:var(--mut);font-size:14px}.mb small{display:block;color:var(--mut);font-size:14px}
+.mb.mine{border-color:var(--acc)}.mb:has(input:checked){border-color:var(--summer);background:var(--card)}
+.ckh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-weight:800}
+.ckh button{font-size:13px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--sub);color:var(--tx)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:15px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--sub)}
 .chips em{font-style:normal;color:var(--mut);font-size:13px;margin-left:4px}
@@ -141,8 +147,12 @@ function sched(){bf();var now=Date.now(),L=[];
  $("#tabs").querySelectorAll("button").forEach(function(b){b.onclick=function(){cur=b.dataset.s;LS.s("cur",cur);sched()}});
  $("#grid").innerHTML=RAIDS.filter(function(r){return r.s===cur&&(boss==="전체"||r.b===boss)}).map(function(r){
   var w=r.when.length?r.when.map(function(i,n){var q=dt(i);return"<div><span>"+(r.when.length>1?(n+1)+"회차 ":"")+q.d+" "+q.t+"</span><small>"+rel(i)+"</small></div>"}).join(""):"<div><span class='note'>"+esc(r.note||"일정 미정")+"</span></div>";
-  var ch=r.r.map(function(m){return"<span"+(m[0]===me?" class='me'":"")+">"+esc(m[0])+"<em>"+esc(m[1])+"</em></span>"}).concat(r.seek.map(function(s){return"<span class='seek'>"+esc(s)+" 구인</span>"})).join("");
-  return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div><div class='chips'>"+(ch||"<span class='seek'>참가자 모집 전</span>")+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>"}
+  var ky=r.s+"|"+r.b+"|"+r.when.join(","),cc=LS.g("ck",{})[ky]||{},nc=r.r.filter(function(m){return cc[m[0]]}).length;
+  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+"><span><b>"+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
+  var ch=r.seek.map(function(s){return"<span class='seek'>"+esc(s)+" 구인</span>"}).join("");
+  return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div>"+(r.r.length?"<div class='ckh'><span>참석 확인 "+nc+"/"+r.r.length+"</span><button data-x='"+esc(ky)+"'>초기화</button></div><div class='mbs'>"+ml+"</div>":"")+"<div class='chips'>"+(ch||(r.r.length?"":"<span class='seek'>참가자 모집 전</span>"))+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>";
+ $("#grid").querySelectorAll("input[data-k]").forEach(function(i){i.onchange=function(){var a=LS.g("ck",{}),k=i.dataset.k;a[k]=a[k]||{};if(i.checked)a[k][i.dataset.n]=1;else delete a[k][i.dataset.n];LS.s("ck",a);sched()}});
+ $("#grid").querySelectorAll("button[data-x]").forEach(function(b){b.onclick=function(){var a=LS.g("ck",{});delete a[b.dataset.x];LS.s("ck",a);sched()}})}
 function load(){fetch(API_URL).then(function(r){return r.json()}).then(function(d){if(!d||!d.raids)throw 0;RAIDS=d.raids;LS.s("raids",RAIDS);var k=kst(new Date(d.updated));$("#st").textContent="시트와 연결됨 · 마지막 갱신 "+(k.getUTCMonth()+1)+"/"+k.getUTCDate()+" "+p2(k.getUTCHours())+":"+p2(k.getUTCMinutes())+" (KST)";sched()}).catch(function(){$("#st").textContent="시트에 연결하지 못해 저장된 내용을 보여주고 있어요."})}
 
 /* ---------- 타이머 (보스별) ---------- */
