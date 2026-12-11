@@ -50,6 +50,10 @@ button{cursor:pointer}
 .mb.mine{border-color:var(--acc)}.mb:has(input:checked){border-color:var(--summer);background:var(--card)}
 .ckh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-weight:800}
 .ckh button{font-size:13px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--sub);color:var(--tx)}
+.tw{overflow-x:auto}.st{border-collapse:collapse;width:100%;min-width:640px}.st th,.st td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.st th{color:var(--mut);font-size:14px}.st td:nth-child(2){text-align:left;font-weight:700}.st td.l{text-align:left;white-space:normal;color:var(--mut);font-size:14px}
+.st tr.t1 td{background:#ffd54a33}.st tr.t2 td{background:#b8c1cc33}.st tr.t3 td{background:#e0925533}.st tr.me td{outline:2px solid var(--acc);outline-offset:-2px}.st .dim{color:var(--mut)}
+.top3{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.top3 .c{margin:0;padding:14px 16px}.top3 h3{margin:0 0 6px;font-size:18px}.top3 p{margin:2px 0}
 .hw{margin:18px 0 8px;font-size:18px;font-weight:800}.hm.mine{background:var(--acc);color:#fff}.hm.mine em{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:15px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--sub)}
@@ -80,7 +84,7 @@ button{cursor:pointer}
   <h1>🍁 사계절 라운지<small>사계절 길드 · 공대 일정 관리와 보스 타이머</small></h1>
   <button class="b" id="th" aria-label="화면 모드 바꾸기">🌓 화면 모드</button>
 </header>
-<div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button><button id="n3">🗂 지난 공대</button></div>
+<div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button><button id="n4">📊 스펙 리스트</button><button id="n3">🗂 지난 공대</button></div>
 
 <main id="v1">
   <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note">입력하면 내 이름의 참석 체크박스를 직접 체크할 수 있어요. (공대장은 전체 체크 가능)</span></div>
@@ -90,6 +94,14 @@ button{cursor:pointer}
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"></div>
   <p class="note" id="st">일정은 한국 시간(KST) 기준입니다.</p>
+</main>
+
+<main id="v4" hidden>
+  <div class="c bar"><label for="sq"><b>닉네임 검색</b></label><input id="sq" placeholder="닉네임" autocomplete="off">
+    <label>정렬 <select id="sk"><option value="bo">보공60</option><option value="bm">방무(60/75)</option><option value="lv">레벨</option></select></label></div>
+  <div class="c bar" id="sj" role="group" aria-label="직업 선택"></div>
+  <div id="sl"></div>
+  <p class="note" id="sst">보공60 같은 숫자는 시트 ‘스펙리스트’ 그대로이며, 숫자가 아닌 칸(X, 부캐 등)은 순위에서 제외돼요. 법사 계열은 단위가 천입니다.</p>
 </main>
 
 <main id="v3" hidden>
@@ -207,9 +219,29 @@ function hist(){var q=$("#hq").value.trim(),bs=$("#hb").value,all=HIST||[];
  keys.sort(function(a,b){return b-a});
  $("#hl").innerHTML=keys.map(function(k){return"<h2 class='hw'>"+g[k].l+"</h2><div class='grid'>"+g[k].a.map(function(r){var q2=dt(r.t),ck={};(r.ck||[]).forEach(function(n){ck[n]=1});
   return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+esc(r.b)+" · "+sn(r.s)+"</h3><p class='meta'>"+q2.d+" "+q2.t+" · 공대장 "+esc(r.leader||"-")+(r.cnt?" · 인원 "+esc(r.cnt):"")+(r.ck&&r.ck.length?" · 참석확인 "+r.ck.length+"/"+r.r.length:"")+(r.memo?" · "+esc(r.memo):"")+"</p><div class='chips'>"+r.r.map(function(m){return"<span class='hm"+(q&&m[0].indexOf(q)>=0?" mine":"")+"' title='"+esc(m[3]||"")+"'>"+(ck[m[0]]?"✓ ":"")+esc(m[0])+"<em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em></span>"}).join("")+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")+"</div>"}).join("")}
+/* ---------- 스펙 리스트 / 직업별 랭킹 ---------- */
+var SPEC=null,sjob="전체",JO=["나로","캡틴","보마","신궁","히어로","닼나","아란","팔라딘","바이퍼","에반","비숍","썬콜","섀도어","다크나이트"],MED=["🥇","🥈","🥉"];
+function num(x){var t=String(x||"").trim();if(!/^[\d.,]+$/.test(t))return null;var v=parseFloat(t.replace(/,/g,""));return isNaN(v)?null:v}
+function val(m,k){if(k==="bo")return num(m.bo);if(k==="lv")return num(m.lv);var a=num(m.bm),b=num(m.b75);return a===null?b:(b===null?a:Math.max(a,b))}
+function loadS(){fetch(API_URL+"?mode=spec").then(function(r){return r.json()}).then(function(d){SPEC=d.specs||[];LS.s("spec",SPEC);spec()}).catch(function(){SPEC=LS.g("spec",[]);spec();$("#sst").textContent="스펙을 불러오지 못해 저장된 내용을 보여주고 있어요."})}
+function rank(list,k){var L=list.map(function(m){return{m:m,v:val(m,k)}});L.sort(function(a,b){return a.v===null?(b.v===null?0:1):(b.v===null?-1:b.v-a.v)});
+ L.forEach(function(x){x.r=x.v===null?0:1+L.filter(function(y){return y.v!==null&&y.v>x.v}).length});return L}
+function spec(){var k=$("#sk").value,q=$("#sq").value.trim(),all=SPEC||[],by={};all.forEach(function(m){(by[m.job]=by[m.job]||[]).push(m)});
+ var jobs=Object.keys(by).sort(function(a,b){var i=JO.indexOf(a),j=JO.indexOf(b);return(i<0?99:i)-(j<0?99:j)});
+ $("#sj").innerHTML=["전체"].concat(jobs).map(function(j){return"<button class='chip"+(j===sjob?" on":"")+"' data-j='"+esc(j)+"'>"+esc(j)+(j==="전체"?"":" "+by[j].length)+"</button>"}).join("");
+ $("#sj").querySelectorAll("[data-j]").forEach(function(b){b.onclick=function(){sjob=b.dataset.j;spec()}});
+ if(!all.length){$("#sl").innerHTML="<div class='c note'>스펙 리스트를 불러오는 중이거나 데이터가 없어요.</div>";return}
+ var row=function(x,job){var m=x.m,me2=me&&m.n===me;return"<tr class='"+(x.r>0&&x.r<4?"t"+x.r:"")+(me2?" me":"")+"'><td>"+(x.r>0?(x.r<4?MED[x.r-1]:x.r):"-")+"</td><td>"+esc(m.n)+(job?" <small class='dim'>"+esc(m.job)+"</small>":"")+"</td><td>"+esc(m.lv)+"</td><td>"+esc(m.bo)+"</td><td>"+esc(m.bm)+"</td><td>"+esc(m.b45)+"</td><td>"+esc(m.b75)+"</td><td>"+esc(m.my)+"</td><td class='l'>"+esc(m.ab)+"</td><td class='l'>"+esc(m.note)+"</td></tr>"};
+ var head="<thead><tr><th>순위</th><th>닉네임</th><th>Lv</th><th>보공60</th><th>방무60</th><th>방45/보30</th><th>방75</th><th>메용</th><th>어빌리티</th><th>비고</th></tr></thead>";
+ if(q){var out=[];jobs.forEach(function(j){rank(by[j],k).forEach(function(x){if(x.m.n.indexOf(q)>=0)out.push([x,j])})});
+  $("#sl").innerHTML="<div class='c'><h2>‘"+esc(q)+"’ 검색 결과 "+out.length+"명</h2><div class='tw'><table class='st'>"+head+"<tbody>"+out.map(function(o){return row(o[0],true)}).join("")+"</tbody></table></div><p class='note'>순위는 같은 직업 안에서의 순위예요.</p></div>";return}
+ if(sjob==="전체"){$("#sl").innerHTML="<h2 class='hw'>🏆 직업별 TOP 3</h2><div class='top3'>"+jobs.map(function(j){var L=rank(by[j],k).filter(function(x){return x.r>0&&x.r<4});
+   return"<div class='c'><h3>"+esc(j)+" <small class='note'>"+by[j].length+"명</small></h3>"+(L.length?L.map(function(x){return"<p>"+MED[x.r-1]+" <b>"+esc(x.m.n)+"</b> <span class='note'>"+esc(k==="bo"?x.m.bo:k==="lv"?x.m.lv:(x.m.bm||x.m.b75))+"</span></p>"}).join(""):"<p class='note'>순위 데이터 없음</p>")+"<button class='b' data-j='"+esc(j)+"' style='margin-top:6px;font-size:14px'>전체 보기</button></div>"}).join("")+"</div>";
+   $("#sl").querySelectorAll("button[data-j]").forEach(function(b){b.onclick=function(){sjob=b.dataset.j;spec()}});return}
+ $("#sl").innerHTML="<div class='c'><h2>"+esc(sjob)+" 스펙 리스트 <small class='note'>"+(k==="bo"?"보공60":k==="lv"?"레벨":"방무")+" 높은 순</small></h2><div class='tw'><table class='st'>"+head+"<tbody>"+rank(by[sjob]||[],k).map(function(x){return row(x,false)}).join("")+"</tbody></table></div></div>"}
 /* ---------- 연결 ---------- */
-function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#v3").hidden=v!==3;$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":"";$("#n3").className=v===3?"on":"";if(v===3)loadH()}
-$("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};$("#n3").onclick=function(){view(3)};$("#hq").oninput=hist;$("#hb").onchange=hist;$("#hme").onclick=function(){$("#hq").value=me;hist()};
+function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#v3").hidden=v!==3;$("#v4").hidden=v!==4;$("#n4").className=v===4?"on":"";$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":"";$("#n3").className=v===3?"on":"";if(v===3)loadH();if(v===4)loadS()}
+$("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};$("#n3").onclick=function(){view(3)};$("#n4").onclick=function(){view(4)};$("#sq").oninput=spec;$("#sk").onchange=spec;$("#hq").oninput=hist;$("#hb").onchange=hist;$("#hme").onclick=function(){$("#hq").value=me;hist()};
 $("#me").value=me;$("#me").oninput=function(){me=this.value.trim();LS.s("me",me);sched()};
 $("#th").onclick=function(){var r=document.documentElement,c=r.getAttribute("data-t"),d=c?c==="d":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-t",d?"l":"d")};
 $("#all").onclick=function(){prime();TL().forEach(function(t,i){go(i)})};
