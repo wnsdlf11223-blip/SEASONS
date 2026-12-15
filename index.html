@@ -195,7 +195,7 @@ function sched(){bf();wkSum();var now=Date.now(),L=[];
  $("#grid").innerHTML=RAIDS.filter(function(r){return r.s===cur&&(boss==="전체"||r.b===boss)}).map(function(r){
   var w=r.when.length?r.when.map(function(i,n){var q=dt(i);return"<div><span>"+(r.when.length>1?(n+1)+"회차 ":"")+q.d+" "+q.t+"</span><small>"+rel(i)+"</small></div>"}).join(""):"<div><span class='note'>"+esc(r.note||"일정 미정")+"</span></div>";
   var ky=r.s+"|"+r.b+"|"+r.when.join(","),cc={};(CK[ky]||[]).forEach(function(n){cc[n]=1});var nc=r.r.filter(function(m){return cc[m[0]]}).length;
-  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+(me&&(m[0]===me||r.leader===me)?"":" disabled")+"><span><b>"+(OS[m[0]]?"<i class='dot' title='접속 중'></i>":"")+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
+  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+(me&&(m[0]===me||r.leader===me)?"":" disabled")+"><span><b>"+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
   var ch=r.seek.map(function(s){return"<span class='seek'>"+esc(s)+" 구인</span>"}).join("");
   return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div>"+(r.r.length?"<div class='ckh'><span>참석 확인 "+nc+"/"+r.r.length+"</span></div><div class='mbs'>"+ml+"</div>":"")+"<div class='chips'>"+(ch||(r.r.length?"":"<span class='seek'>참가자 모집 전</span>"))+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>";
  $("#grid").querySelectorAll("input[data-k]").forEach(function(i){i.onchange=function(){var k=i.dataset.k,n=i.dataset.n,on=i.checked;CK[k]=(CK[k]||[]).filter(function(x){return x!==n});if(on)CK[k].push(n);
@@ -244,7 +244,7 @@ function tick(){var now=Date.now();TL().forEach(function(t,i){if(!(i in run))ret
 /* ---------- 지난 공대 ---------- */
 var HIST=null;
 function wk(iso){var k=kst(new Date(iso)),dw=(k.getUTCDay()+6)%7,a=new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-dw)),b=new Date(a.getTime()+6*864e5);return[a.getTime(),(a.getUTCMonth()+1)+"/"+a.getUTCDate()+" ~ "+(b.getUTCMonth()+1)+"/"+b.getUTCDate()+" 주"]}
-function loadH(){$("#hst").textContent="기록을 불러오는 중...";fetch(API_URL+"?mode=history").then(function(r){return r.json()}).then(function(d){HIST=d.hist||[];LS.s("hist",HIST);$("#hst").textContent="일정이 시작된 공대는 자동으로 기록돼요. (최근 400건)";hist()}).catch(function(){HIST=LS.g("hist",[]);$("#hst").textContent="기록을 불러오지 못해 저장된 내용을 보여주고 있어요.";hist()})}
+function loadH(){$("#hst").textContent="기록을 불러오는 중...";fetch(API_URL+"?mode=history").then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d.hist))throw"old";HIST=d.hist;LS.s("hist",HIST);$("#hst").textContent="일정이 시작된 공대는 자동으로 기록돼요. (최근 400건)";hist()}).catch(function(e){HIST=LS.g("hist",[]);$("#hst").textContent=e==="old"?OLD:"기록을 불러오지 못해 저장된 내용을 보여주고 있어요.";hist()})}
 function hist(){var q=$("#hq").value.trim(),bs=$("#hb").value,all=HIST||[];
  var L=all.filter(function(r){return(bs==="전체"||r.b===bs)&&(!q||(r.leader||"").indexOf(q)>=0||r.r.some(function(m){return m[0].indexOf(q)>=0}))});
  var cnt={},bc={};L.forEach(function(r){r.r.forEach(function(m){if(!q||m[0].indexOf(q)>=0){cnt[m[0]]=(cnt[m[0]]||0)+1}});bc[r.b]=(bc[r.b]||0)+1});
@@ -259,14 +259,15 @@ function hist(){var q=$("#hq").value.trim(),bs=$("#hb").value,all=HIST||[];
 var SPEC=null,sjob="전체",JO=["나로","캡틴","보마","신궁","히어로","닼나","아란","팔라딘","바이퍼","에반","비숍","썬콜","섀도어","다크나이트"],MED=["🥇","🥈","🥉"];
 function num(x){var t=String(x||"").trim();if(!/^[\d.,]+$/.test(t))return null;var v=parseFloat(t.replace(/,/g,""));return isNaN(v)?null:v}
 function val(m,k){if(k==="bo")return num(m.bo);if(k==="lv")return num(m.lv);var a=num(m.bm),b=num(m.b75);return a===null?b:(b===null?a:Math.max(a,b))}
-function loadS(){fetch(API_URL+"?mode=spec").then(function(r){return r.json()}).then(function(d){SPEC=d.specs||[];LS.s("spec",SPEC);spec()}).catch(function(){SPEC=LS.g("spec",[]);spec();$("#sst").textContent="스펙을 불러오지 못해 저장된 내용을 보여주고 있어요."})}
+var SPERR="",OLD="Apps Script가 최신 버전으로 배포되지 않았어요. 배포 → 배포 관리 → 연필 → 새 버전 → 배포를 해주세요.";
+function loadS(){SPERR="";fetch(API_URL+"?mode=spec").then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d.specs))throw"old";SPEC=d.specs;LS.s("spec",SPEC);spec()}).catch(function(e){SPEC=LS.g("spec",[]);SPERR=e==="old"?OLD:"스펙을 불러오지 못했어요. 인터넷 연결이나 웹 앱 배포 설정(모든 사용자)을 확인해 주세요.";spec();$("#sst").textContent=SPERR})}
 function rank(list,k){var L=list.map(function(m){return{m:m,v:val(m,k)}});L.sort(function(a,b){return a.v===null?(b.v===null?0:1):(b.v===null?-1:b.v-a.v)});
  L.forEach(function(x){x.r=x.v===null?0:1+L.filter(function(y){return y.v!==null&&y.v>x.v}).length});return L}
 function spec(){var k=$("#sk").value,q=$("#sq").value.trim(),all=SPEC||[],by={};all.forEach(function(m){(by[m.job]=by[m.job]||[]).push(m)});
  var jobs=Object.keys(by).sort(function(a,b){var i=JO.indexOf(a),j=JO.indexOf(b);return(i<0?99:i)-(j<0?99:j)});
  $("#sj").innerHTML=["전체"].concat(jobs).map(function(j){return"<button class='chip"+(j===sjob?" on":"")+"' data-j='"+esc(j)+"'>"+esc(j)+(j==="전체"?"":" "+by[j].length)+"</button>"}).join("");
  $("#sj").querySelectorAll("[data-j]").forEach(function(b){b.onclick=function(){sjob=b.dataset.j;spec()}});
- if(!all.length){$("#sl").innerHTML="<div class='c note'>스펙 리스트를 불러오는 중이거나 데이터가 없어요.</div>";return}
+ if(!all.length){$("#sl").innerHTML="<div class='c note'>"+(SPERR||"스펙 리스트를 불러오는 중이거나 데이터가 없어요.")+"</div>";return}
  var row=function(x,job){var m=x.m,me2=me&&m.n===me;return"<tr class='"+(x.r>0&&x.r<4?"t"+x.r:"")+(me2?" me":"")+"'><td>"+(x.r>0?(x.r<4?MED[x.r-1]:x.r):"-")+"</td><td>"+esc(m.n)+(job?" <small class='dim'>"+esc(m.job)+"</small>":"")+"</td><td>"+esc(m.lv)+"</td><td>"+esc(m.bo)+"</td><td>"+esc(m.bm)+"</td><td>"+esc(m.b45)+"</td><td>"+esc(m.b75)+"</td><td>"+esc(m.my)+"</td><td class='l'>"+esc(m.ab)+"</td><td class='l'>"+esc(m.note)+"</td></tr>"};
  var head="<thead><tr><th>순위</th><th>닉네임</th><th>Lv</th><th>보공60</th><th>방무60</th><th>방45/보30</th><th>방75</th><th>메용</th><th>어빌리티</th><th>비고</th></tr></thead>";
  if(q){var out=[];jobs.forEach(function(j){rank(by[j],k).forEach(function(x){if(x.m.n.indexOf(q)>=0)out.push([x,j])})});
@@ -305,15 +306,14 @@ function payInit(){["au","cr","cm","cf"].forEach(function(k,i){$("#s"+(i+1)).val
  $("#pr").innerHTML="<option value=''>공대에서 인원수 가져오기</option>"+RAIDS.map(function(r,i){return"<option value='"+i+"'>"+esc(r.b)+" · "+sn(r.s)+" ("+r.r.length+"명)</option>"}).join("");
  document.querySelectorAll("input[name=sm]").forEach(function(x){x.checked=x.value===SM});al();pay()}
 /* ---------- 접속 표시 / 이번 주 확정 공대 ---------- */
-var OS={},ONL=[];
-function olr(){OS={};ONL.forEach(function(o){OS[o.n]=1});var e=$("#ol");
- e.innerHTML="<span><i class='dot'></i>접속 중 <b>"+ONL.length+"</b>명</span>"+(ONL.length?ONL.map(function(o){return"<span class='p"+(o.n===me?" me2":"")+"'>"+esc(o.n)+(o.job?" <small>"+esc(o.job)+"</small>":"")+"</span>"}).join(""):"<span>"+(me?"":"내 닉네임을 입력하면 접속 표시가 켜져요.")+"</span>")}
+var ONC=0;
+function olr(){$("#ol").innerHTML="<span><i class='dot'></i>접속 중 <b>"+ONC+"</b>명</span>"+(me?"":"<span>내 닉네임을 입력하면 나도 접속 중으로 표시돼요.</span>")}
 function ping(){var mh=$("#mh");
  if(document.hidden)return;
  var p=me?fetch(API_URL,{method:"POST",body:JSON.stringify({action:"ping",name:me})}).then(function(r){return r.json()}):fetch(API_URL+"?mode=online").then(function(r){return r.json()});
  p.then(function(d){if(d.ok===false&&d.err==="unknown"){mh.textContent="스펙리스트에 없는 닉네임이라 접속 표시는 꺼져 있어요. 시트와 똑같이 입력해 주세요.";return}
   mh.textContent="입력하면 접속 표시가 켜지고, 내 이름의 참석 체크박스도 직접 체크할 수 있어요. (공대장은 전체 체크 가능)";
-  ONL=d.online||[];olr();sched()}).catch(function(){})}
+  ONC=Array.isArray(d.online)?d.online.length:(+d.online||0);olr()}).catch(function(){})}
 function leave(n){if(n)try{fetch(API_URL,{method:"POST",body:JSON.stringify({action:"leave",name:n})})}catch(e){}}
 function wkSum(){var k=kst(new Date()),dw=(k.getUTCDay()+6)%7,st=Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-dw)-9*36e5,en=st+7*864e5,now=Date.now(),
  R=0,M=0,D=0,bc={};
