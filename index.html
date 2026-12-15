@@ -19,8 +19,8 @@ button{cursor:pointer}
 .b{padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
 .b:hover{background:var(--sub)}.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .b:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.nav{display:flex;gap:8px;margin:18px 0}
-.nav button{flex:1;padding:14px;font-size:18px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--mut)}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.nav button{flex:1 1 130px;padding:14px;font-size:18px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--mut)}
 .nav button.on{border-color:var(--acc);color:var(--tx);background:var(--sub)}
 .c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px}
 .c h2{margin:0 0 10px;font-size:20px}
@@ -54,6 +54,9 @@ button{cursor:pointer}
 .st th{color:var(--mut);font-size:14px}.st td:nth-child(2){text-align:left;font-weight:700}.st td.l{text-align:left;white-space:normal;color:var(--mut);font-size:14px}
 .st tr.t1 td{background:#ffd54a33}.st tr.t2 td{background:#b8c1cc33}.st tr.t3 td{background:#e0925533}.st tr.me td{outline:2px solid var(--acc);outline-offset:-2px}.st .dim{color:var(--mut)}
 .top3{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.top3 .c{margin:0;padding:14px 16px}.top3 h3{margin:0 0 6px;font-size:18px}.top3 p{margin:2px 0}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat div{background:var(--sub);border-radius:12px;padding:10px 14px}.stat small{display:block;color:var(--mut)}.stat b{font-size:20px}
+.stat .big{grid-column:1/-1;background:var(--acc);color:#fff}.stat .big small{color:#fff}.stat .big b{font-size:34px}
+.am{display:flex;gap:8px;margin-bottom:8px}.am input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sub);font-size:18px}.fm p{margin:4px 0}
 .hw{margin:18px 0 8px;font-size:18px;font-weight:800}.hm.mine{background:var(--acc);color:#fff}.hm.mine em{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:15px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--sub)}
@@ -88,7 +91,7 @@ button{cursor:pointer}
   <h1>🍁 사계절 라운지<small>사계절 길드 · 공대 일정 관리와 보스 타이머</small></h1>
   <button class="b" id="th" aria-label="화면 모드 바꾸기">🌓 화면 모드</button>
 </header>
-<div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button><button id="n4">📊 스펙 리스트</button><button id="n3">🗂 지난 공대</button></div>
+<div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button><button id="n5">🪙 정산 계산기</button><button id="n4">📊 스펙 리스트</button><button id="n3">🗂 지난 공대</button></div>
 
 <main id="v1">
   <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note">입력하면 내 이름의 참석 체크박스를 직접 체크할 수 있어요. (공대장은 전체 체크 가능)</span></div>
@@ -98,6 +101,18 @@ button{cursor:pointer}
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"></div>
   <p class="note" id="st">일정은 한국 시간(KST) 기준입니다.</p>
+</main>
+
+<main id="v5" hidden>
+  <div class="c"><h2>🪙 총 수익</h2><div id="al"></div><div class="bar"><button class="b" id="aa">＋ 금액 추가</button><span class="note">합계 <b id="at">0</b> 메소 · 여러 금액은 자동 합산돼요. “720만”, “1억2000만”처럼 써도 돼요.</span></div></div>
+  <div class="c bar"><label>👥 참여 인원수 <input id="pn" type="number" min="1" value="6" style="width:90px"></label><select id="pr" aria-label="공대에서 인원수 가져오기"></select>
+    <label>✂️ 총 가위값 <input id="pc" inputmode="numeric" placeholder="0" size="12"></label></div>
+  <div class="c bar"><b>계산 기준</b><label><input type="radio" name="sm" value="sell"> 판매금액 (경매장 수수료 차감)</label><label><input type="radio" name="sm" value="recv"> 수령금액 (수수료 이미 제외)</label></div>
+  <div class="c" id="rs"></div>
+  <div class="bar" style="margin-bottom:14px"><button class="b p" id="rc">📋 결과 복사</button><button class="b" id="rsh">📤 공유</button><button class="b" id="ri">🖼 이미지 저장</button><button class="b" id="rf">🧮 계산식 보기</button></div>
+  <div class="c" id="fm" hidden></div>
+  <details class="c"><summary><b>수수료 설정</b> <span class="note">(게임 정책이 바뀌면 여기서 수정)</span></summary><div class="bar" style="margin-top:10px">경매장 <input id="s1" type="number" step="0.1" style="width:80px">% · 택배 수수료 <input id="s2" type="number" step="0.1" style="width:80px">% · 1인 금액이 <input id="s3" inputmode="numeric" size="9"> 메소 이상일 때 적용 · 택배비 <input id="s4" inputmode="numeric" size="7"> 메소</div></details>
+  <p class="note">기본값은 경매장 10%, 택배 수수료 8%(10만 메소 이상), 택배비 10,000메소입니다. 실제 게임 정책과 다르면 위에서 바꿔 주세요.</p>
 </main>
 
 <main id="v4" hidden>
@@ -254,9 +269,46 @@ function spec(){var k=$("#sk").value,q=$("#sq").value.trim(),all=SPEC||[],by={};
    return"<div class='c'><h3>"+esc(j)+" <small class='note'>"+by[j].length+"명</small></h3>"+(L.length?L.map(function(x){return"<p>"+MED[x.r-1]+" <b>"+esc(x.m.n)+"</b> <span class='note'>"+esc(k==="bo"?x.m.bo:k==="lv"?x.m.lv:(x.m.bm||x.m.b75))+"</span></p>"}).join(""):"<p class='note'>순위 데이터 없음</p>")+"<button class='b' data-j='"+esc(j)+"' style='margin-top:6px;font-size:14px'>전체 보기</button></div>"}).join("")+"</div>";
    $("#sl").querySelectorAll("button[data-j]").forEach(function(b){b.onclick=function(){sjob=b.dataset.j;spec()}});return}
  $("#sl").innerHTML="<div class='c'><h2>"+esc(sjob)+" 스펙 리스트 <small class='note'>"+(k==="bo"?"보공60":k==="lv"?"레벨":"방무")+" 높은 순</small></h2><div class='tw'><table class='st'>"+head+"<tbody>"+rank(by[sjob]||[],k).map(function(x){return row(x,false)}).join("")+"</tbody></table></div></div>"}
+/* ---------- 정산 계산기 ---------- */
+var CF=LS.g("cf",{au:10,cr:8,cm:100000,cf:10000}),AM=LS.g("am",[""]),SM=LS.g("sm","sell");
+function pm(x){var t=String(x||"").replace(/[,\s]/g,"");if(!t)return 0;var m=t.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)만)?(\d+)?$/);if(m&&(m[1]||m[2]))return Math.round((+m[1]||0)*1e8+(+m[2]||0)*1e4+(+m[3]||0));var v=parseFloat(t);return isNaN(v)?0:Math.round(v)}
+function fm(n){return Math.round(n).toLocaleString("ko-KR")}
+function cal(){var tot=AM.reduce(function(a,x){return a+pm(x)},0),n=Math.max(0,Math.floor(+$("#pn").value||0)),sc=pm($("#pc").value),au=CF.au/100,S=[],cur=tot;
+ if(SM==="sell"){cur=Math.floor(tot*(1-au));S.push("경매장 수수료 "+CF.au+"% 차감: "+fm(tot)+" × "+(100-CF.au)+"% = "+fm(cur))}
+ var a2=Math.max(0,cur-sc);S.push("총 가위값 차감: "+fm(cur)+" − "+fm(sc)+" = "+fm(a2));
+ var per=n>0?Math.floor(a2/n):0;S.push("인원수 분배: "+fm(a2)+" ÷ "+n+"명 = "+fm(per));
+ var rate=per>=CF.cm?CF.cr:0,fee=Math.floor(per*rate/100);S.push("택배 수수료 "+rate+"%: "+fm(per)+" × "+rate+"% = "+fm(fee));
+ var fin=Math.max(0,per-fee-CF.cf);S.push("택배비 차감: "+fm(per)+" − "+fm(fee)+" − "+fm(CF.cf)+" = "+fm(fin));
+ return{tot:tot,n:n,sc:sc,per:per,rate:rate,fee:fee,fin:fin,S:S}}
+function pay(){var r=cal();$("#at").textContent=fm(r.tot);LS.s("am",AM);LS.s("sm",SM);
+ $("#rs").innerHTML="<div class='stat'><div><small>📄 1인 기본금</small><b>"+(r.n?fm(r.per):"-")+"</b></div><div><small>💸 수수료율</small><b>"+(r.n?r.rate+"%":"-")+"</b></div><div><small>🪙 1인 수수료</small><b>"+(r.n?fm(r.fee):"-")+"</b></div><div class='big'><small>💼 1인 최종 실수령액</small><b>"+fm(r.fin)+" 메소</b></div></div>";
+ $("#fm").innerHTML="<h2>🧮 계산식</h2><div class='fm'>"+(SM==="sell"?"<p class='note'>판매금액 기준</p>":"<p class='note'>수령금액 기준</p>")+r.S.map(function(s,i){return"<p>"+(i+1)+". "+esc(s)+"</p>"}).join("")+"</div>";return r}
+function txt(){var r=cal();return"[사계절 라운지 정산]\n"+(SM==="sell"?"판매금액":"수령금액")+" 기준 · 총 수익 "+fm(r.tot)+" · "+r.n+"명 · 가위값 "+fm(r.sc)+"\n1인 기본금 "+fm(r.per)+" · 수수료 "+fm(r.fee)+"("+r.rate+"%) · 택배비 "+fm(CF.cf)+"\n▶ 1인 최종 실수령액 "+fm(r.fin)+" 메소"}
+function al(){$("#al").innerHTML=AM.map(function(v,i){return"<div class='am'><input inputmode='numeric' data-i='"+i+"' value='"+esc(v)+"' placeholder='금액 (예: 7,200,000 또는 720만)' aria-label='금액 "+(i+1)+"'>"+(AM.length>1?"<button class='b' data-x='"+i+"' aria-label='삭제'>✕</button>":"")+"</div>"}).join("");
+ $("#al").querySelectorAll("input").forEach(function(x){x.oninput=function(){AM[+x.dataset.i]=x.value;pay()};x.onblur=function(){var v=pm(x.value);if(v>0){x.value=fm(v);AM[+x.dataset.i]=x.value;pay()}}});
+ $("#al").querySelectorAll("[data-x]").forEach(function(b){b.onclick=function(){AM.splice(+b.dataset.x,1);al();pay()}})}
+function copyT(t,ok){var d=function(){tst2(ok)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(d,function(){alert(t)})}else{alert(t)}}
+function tst2(m){var b=$("#rc"),o=b.textContent;b.textContent=m;setTimeout(function(){b.textContent=o},1500)}
+function img(){var r=cal(),c=document.createElement("canvas");c.width=720;c.height=420;var g=c.getContext("2d");
+ g.fillStyle="#1a1d25";g.fillRect(0,0,720,420);g.fillStyle="#8b93ff";g.fillRect(0,0,720,8);g.fillStyle="#f2f4f8";g.textBaseline="top";
+ g.font="bold 30px sans-serif";g.fillText("사계절 라운지 · 정산 결과",36,36);g.font="22px sans-serif";g.fillStyle="#aab0bf";
+ var L=[(SM==="sell"?"판매금액":"수령금액")+" 기준  ·  "+r.n+"명","총 수익  "+fm(r.tot)+" 메소","총 가위값  "+fm(r.sc)+" 메소","1인 기본금  "+fm(r.per)+"  /  수수료  "+fm(r.fee)+" ("+r.rate+"%)  /  택배비  "+fm(CF.cf)];
+ L.forEach(function(s,i){g.fillText(s,36,100+i*38)});g.fillStyle="#8b93ff";g.fillRect(36,270,648,2);g.fillStyle="#aab0bf";g.fillText("1인 최종 실수령액",36,290);g.fillStyle="#fff";g.font="bold 56px sans-serif";g.fillText(fm(r.fin)+" 메소",36,326);
+ c.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="정산결과.png";a.click()})}
+function payInit(){["au","cr","cm","cf"].forEach(function(k,i){$("#s"+(i+1)).value=CF[k]});
+ $("#pr").innerHTML="<option value=''>공대에서 인원수 가져오기</option>"+RAIDS.map(function(r,i){return"<option value='"+i+"'>"+esc(r.b)+" · "+sn(r.s)+" ("+r.r.length+"명)</option>"}).join("");
+ document.querySelectorAll("input[name=sm]").forEach(function(x){x.checked=x.value===SM});al();pay()}
 /* ---------- 연결 ---------- */
-function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#v3").hidden=v!==3;$("#v4").hidden=v!==4;$("#n4").className=v===4?"on":"";$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":"";$("#n3").className=v===3?"on":"";if(v===2)loadT();if(v===3)loadH();if(v===4)loadS()}
-$("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};$("#n3").onclick=function(){view(3)};$("#n4").onclick=function(){view(4)};$("#sq").oninput=spec;$("#sk").onchange=spec;$("#hq").oninput=hist;$("#hb").onchange=hist;$("#hme").onclick=function(){$("#hq").value=me;hist()};
+function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#v3").hidden=v!==3;$("#v4").hidden=v!==4;$("#v5").hidden=v!==5;$("#n5").className=v===5?"on":"";$("#n4").className=v===4?"on":"";$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":"";$("#n3").className=v===3?"on":"";if(v===2)loadT();if(v===3)loadH();if(v===4)loadS();if(v===5)payInit()}
+$("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};$("#n3").onclick=function(){view(3)};$("#n4").onclick=function(){view(4)};$("#n5").onclick=function(){view(5)};
+$("#aa").onclick=function(){AM.push("");al()};$("#pn").oninput=pay;$("#pc").oninput=pay;
+$("#pc").onblur=function(){var v=pm(this.value);if(v>0)this.value=fm(v);pay()};
+$("#pr").onchange=function(){var r=RAIDS[+this.value];if(r){$("#pn").value=r.r.length||1;pay()}};
+document.querySelectorAll("input[name=sm]").forEach(function(x){x.onchange=function(){SM=x.value;pay()}});
+["s1","s2","s3","s4"].forEach(function(id,i){$("#"+id).oninput=function(){var k=["au","cr","cm","cf"][i];CF[k]=pm(this.value)||0;LS.s("cf",CF);pay()}});
+$("#rc").onclick=function(){copyT(txt(),"복사됨 ✓")};
+$("#rsh").onclick=function(){var t=txt();if(navigator.share){navigator.share({text:t}).catch(function(){})}else copyT(t,"복사됨 ✓")};
+$("#ri").onclick=img;$("#rf").onclick=function(){var e=$("#fm");e.hidden=!e.hidden};$("#sq").oninput=spec;$("#sk").onchange=spec;$("#hq").oninput=hist;$("#hb").onchange=hist;$("#hme").onclick=function(){$("#hq").value=me;hist()};
 $("#me").value=me;$("#me").oninput=function(){me=this.value.trim();LS.s("me",me);sched()};
 $("#th").onclick=function(){var r=document.documentElement,c=r.getAttribute("data-t"),d=c?c==="d":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-t",d?"l":"d")};
 $("#all").onclick=function(){prime();TL().forEach(function(t,i){go(i)})};
