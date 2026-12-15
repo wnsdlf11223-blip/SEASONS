@@ -57,6 +57,10 @@ button{cursor:pointer}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat div{background:var(--sub);border-radius:12px;padding:10px 14px}.stat small{display:block;color:var(--mut)}.stat b{font-size:20px}
 .stat .big{grid-column:1/-1;background:var(--acc);color:#fff}.stat .big small{color:#fff}.stat .big b{font-size:34px}
 .am{display:flex;gap:8px;margin-bottom:8px}.am input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sub);font-size:18px}.fm p{margin:4px 0}
+.olb{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:12px;font-size:15px;color:var(--mut)}
+.olb .p{padding:3px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-weight:700}.olb .p.me2{border-color:var(--acc)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px;vertical-align:middle}
+.wk b.n{font-size:30px;color:var(--acc)}
 .hw{margin:18px 0 8px;font-size:18px;font-weight:800}.hm.mine{background:var(--acc);color:#fff}.hm.mine em{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{font-size:15px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--sub)}
@@ -91,10 +95,12 @@ button{cursor:pointer}
   <h1>🍁 사계절 라운지<small>사계절 길드 · 공대 일정 관리와 보스 타이머</small></h1>
   <button class="b" id="th" aria-label="화면 모드 바꾸기">🌓 화면 모드</button>
 </header>
+<div class="olb" id="ol" aria-live="polite"></div>
 <div class="nav" role="tablist"><button id="n1" class="on">📅 공대 일정</button><button id="n2">⏱ 보스 타이머</button><button id="n5">🪙 정산 계산기</button><button id="n4">📊 스펙 리스트</button><button id="n3">🗂 지난 공대</button></div>
 
 <main id="v1">
-  <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note">입력하면 내 이름의 참석 체크박스를 직접 체크할 수 있어요. (공대장은 전체 체크 가능)</span></div>
+  <div class="c bar"><label for="me"><b>내 닉네임</b></label><input id="me" placeholder="입력하면 내 공대에 표시돼요" autocomplete="off"><span class="note" id="mh">입력하면 접속 표시가 켜지고, 내 이름의 참석 체크박스도 직접 체크할 수 있어요. (공대장은 전체 체크 가능)</span></div>
+  <div class="c wk" id="wk"></div>
   <div class="c bar" id="bf" role="group" aria-label="보스 필터"></div>
   <div class="c next" id="next" aria-live="polite"></div>
   <div class="c"><h2>다가오는 일정</h2><ul class="rows" id="up"></ul></div>
@@ -175,7 +181,7 @@ function ics(r,iso){var a=new Date(iso),z=function(d){return d.toISOString().rep
 function bf(){var h="";["전체","카텔","두꺼비","요괴"].forEach(function(b){h+="<button class='chip"+(b===boss?" on":"")+"' data-b='"+b+"'>"+b+"</button>"});h+="<label class='chip'><input type='checkbox' id='onlyme'"+(onlyme?" checked":"")+"> 내 일정만</label>";$("#bf").innerHTML=h;
  $("#bf").querySelectorAll("[data-b]").forEach(function(e){e.onclick=function(){boss=e.dataset.b;sched()}});$("#onlyme").onchange=function(){onlyme=this.checked;sched()}}
 var onlyme=false;
-function sched(){bf();var now=Date.now(),L=[];
+function sched(){bf();wkSum();var now=Date.now(),L=[];
  RAIDS.forEach(function(r){if(boss!=="전체"&&r.b!==boss)return;if(onlyme&&!mine(r))return;r.when.forEach(function(i,n){var t=new Date(i).getTime();if(t>now-72e5)L.push({t:t,i:i,r:r,n:n})})});
  L.sort(function(a,b){return a.t-b.t});
  var nx=L.filter(function(x){return x.t>now})[0],e=$("#next");
@@ -189,7 +195,7 @@ function sched(){bf();var now=Date.now(),L=[];
  $("#grid").innerHTML=RAIDS.filter(function(r){return r.s===cur&&(boss==="전체"||r.b===boss)}).map(function(r){
   var w=r.when.length?r.when.map(function(i,n){var q=dt(i);return"<div><span>"+(r.when.length>1?(n+1)+"회차 ":"")+q.d+" "+q.t+"</span><small>"+rel(i)+"</small></div>"}).join(""):"<div><span class='note'>"+esc(r.note||"일정 미정")+"</span></div>";
   var ky=r.s+"|"+r.b+"|"+r.when.join(","),cc={};(CK[ky]||[]).forEach(function(n){cc[n]=1});var nc=r.r.filter(function(m){return cc[m[0]]}).length;
-  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+(me&&(m[0]===me||r.leader===me)?"":" disabled")+"><span><b>"+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
+  var ml=r.r.map(function(m){return"<label class='mb"+(m[0]===me?" mine":"")+"'><input type='checkbox' data-k='"+esc(ky)+"' data-n='"+esc(m[0])+"'"+(cc[m[0]]?" checked":"")+(me&&(m[0]===me||r.leader===me)?"":" disabled")+"><span><b>"+(OS[m[0]]?"<i class='dot' title='접속 중'></i>":"")+esc(m[0])+"</b> <em>"+esc(m[1]||"")+(m[2]?" Lv"+esc(m[2]):"")+"</em>"+(m[3]?"<small>"+esc(m[3])+"</small>":"")+"</span></label>"}).join("");
   var ch=r.seek.map(function(s){return"<span class='seek'>"+esc(s)+" 구인</span>"}).join("");
   return"<article class='c raid' style='--s:var(--"+r.s+")'><h3>"+r.b+" 공대 "+(mine(r)?"<span class='me'>내 공대</span>":"")+"</h3><p class='meta'>공대장 "+esc(r.leader||"미정")+(r.cnt?" · 인원 "+esc(r.cnt):"")+"</p><div class='w2'>"+w+"</div>"+(r.r.length?"<div class='ckh'><span>참석 확인 "+nc+"/"+r.r.length+"</span></div><div class='mbs'>"+ml+"</div>":"")+"<div class='chips'>"+(ch||(r.r.length?"":"<span class='seek'>참가자 모집 전</span>"))+"</div>"+(r.p&&r.p.length?"<p class='meta'>"+r.p.map(esc).join("<br>")+"</p>":"")+"</article>"}).join("")||"<p class='note'>이 계절에는 해당 공대가 없어요.</p>";
  $("#grid").querySelectorAll("input[data-k]").forEach(function(i){i.onchange=function(){var k=i.dataset.k,n=i.dataset.n,on=i.checked;CK[k]=(CK[k]||[]).filter(function(x){return x!==n});if(on)CK[k].push(n);
@@ -298,6 +304,22 @@ function img(){var r=cal(),c=document.createElement("canvas");c.width=720;c.heig
 function payInit(){["au","cr","cm","cf"].forEach(function(k,i){$("#s"+(i+1)).value=CF[k]});
  $("#pr").innerHTML="<option value=''>공대에서 인원수 가져오기</option>"+RAIDS.map(function(r,i){return"<option value='"+i+"'>"+esc(r.b)+" · "+sn(r.s)+" ("+r.r.length+"명)</option>"}).join("");
  document.querySelectorAll("input[name=sm]").forEach(function(x){x.checked=x.value===SM});al();pay()}
+/* ---------- 접속 표시 / 이번 주 확정 공대 ---------- */
+var OS={},ONL=[];
+function olr(){OS={};ONL.forEach(function(o){OS[o.n]=1});var e=$("#ol");
+ e.innerHTML="<span><i class='dot'></i>접속 중 <b>"+ONL.length+"</b>명</span>"+(ONL.length?ONL.map(function(o){return"<span class='p"+(o.n===me?" me2":"")+"'>"+esc(o.n)+(o.job?" <small>"+esc(o.job)+"</small>":"")+"</span>"}).join(""):"<span>"+(me?"":"내 닉네임을 입력하면 접속 표시가 켜져요.")+"</span>")}
+function ping(){var mh=$("#mh");
+ if(document.hidden)return;
+ var p=me?fetch(API_URL,{method:"POST",body:JSON.stringify({action:"ping",name:me})}).then(function(r){return r.json()}):fetch(API_URL+"?mode=online").then(function(r){return r.json()});
+ p.then(function(d){if(d.ok===false&&d.err==="unknown"){mh.textContent="스펙리스트에 없는 닉네임이라 접속 표시는 꺼져 있어요. 시트와 똑같이 입력해 주세요.";return}
+  mh.textContent="입력하면 접속 표시가 켜지고, 내 이름의 참석 체크박스도 직접 체크할 수 있어요. (공대장은 전체 체크 가능)";
+  ONL=d.online||[];olr();sched()}).catch(function(){})}
+function leave(n){if(n)try{fetch(API_URL,{method:"POST",body:JSON.stringify({action:"leave",name:n})})}catch(e){}}
+function wkSum(){var k=kst(new Date()),dw=(k.getUTCDay()+6)%7,st=Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-dw)-9*36e5,en=st+7*864e5,now=Date.now(),
+ R=0,M=0,D=0,bc={};
+ RAIDS.forEach(function(r){var w=r.when.filter(function(i){var t=new Date(i).getTime();return t>=st&&t<en});if(!w.length)return;R++;M+=w.length;w.forEach(function(i){if(new Date(i).getTime()<=now)D++});bc[r.b]=(bc[r.b]||0)+1});
+ var a=kst(new Date(st)),b=kst(new Date(en-864e5));
+ $("#wk").innerHTML="<b>📌 이번 주 확정 공대</b> <span class='note'>("+(a.getUTCMonth()+1)+"/"+a.getUTCDate()+" ~ "+(b.getUTCMonth()+1)+"/"+b.getUTCDate()+")</span><div class='bar' style='margin-top:6px'><span><b class='n'>"+R+"</b> 개 공대</span><span class='note'>일정 "+M+"건 · 완료 "+D+" · 남음 "+(M-D)+(R?" · "+Object.keys(bc).map(function(x){return x+" "+bc[x]}).join(" · "):"")+"</span></div>"}
 /* ---------- 연결 ---------- */
 function view(v){$("#v1").hidden=v!==1;$("#v2").hidden=v!==2;$("#v3").hidden=v!==3;$("#v4").hidden=v!==4;$("#v5").hidden=v!==5;$("#n5").className=v===5?"on":"";$("#n4").className=v===4?"on":"";$("#n1").className=v===1?"on":"";$("#n2").className=v===2?"on":"";$("#n3").className=v===3?"on":"";if(v===2)loadT();if(v===3)loadH();if(v===4)loadS();if(v===5)payInit()}
 $("#n1").onclick=function(){view(1)};$("#n2").onclick=function(){view(2)};$("#n3").onclick=function(){view(3)};$("#n4").onclick=function(){view(4)};$("#n5").onclick=function(){view(5)};
@@ -309,7 +331,7 @@ document.querySelectorAll("input[name=sm]").forEach(function(x){x.onchange=funct
 $("#rc").onclick=function(){copyT(txt(),"복사됨 ✓")};
 $("#rsh").onclick=function(){var t=txt();if(navigator.share){navigator.share({text:t}).catch(function(){})}else copyT(t,"복사됨 ✓")};
 $("#ri").onclick=img;$("#rf").onclick=function(){var e=$("#fm");e.hidden=!e.hidden};$("#sq").oninput=spec;$("#sk").onchange=spec;$("#hq").oninput=hist;$("#hb").onchange=hist;$("#hme").onclick=function(){$("#hq").value=me;hist()};
-$("#me").value=me;$("#me").oninput=function(){me=this.value.trim();LS.s("me",me);sched()};
+$("#me").value=me;var pt;$("#me").oninput=function(){var o=me;me=this.value.trim();LS.s("me",me);sched();if(o&&o!==me)leave(o);clearTimeout(pt);pt=setTimeout(ping,900)};
 $("#th").onclick=function(){var r=document.documentElement,c=r.getAttribute("data-t"),d=c?c==="d":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-t",d?"l":"d")};
 $("#all").onclick=function(){prime();TL().forEach(function(t,i){go(i)})};
 $("#stop").onclick=function(){run={};ps={};TL().forEach(function(t,i){stp(i)})};
@@ -322,7 +344,7 @@ $("#add").onclick=function(){var b=B[sel];if(!b)return;var q=(+$("#am").value||0
 $("#badd").onclick=function(){var n=$("#bn").value.trim();if(!n)return;B.push({n:n,g:$("#bg").value,lim:$("#bm").value.trim(),t:[]});sel=B.length-1;$("#bn").value="";$("#bm").value="";run={};said={};ps={};sv();bl();tmr()};
 $("#bdel").onclick=function(){var b=B[sel];if(!b||!confirm("“"+b.n+"” 보스와 패턴을 삭제할까요?"))return;B.splice(sel,1);sel=0;run={};said={};ps={};sv();bl();tmr()};
 document.addEventListener("keydown",function(e){if(e.key==="F8"){e.preventDefault();prime();TL().forEach(function(t,i){go(i)})}});
-sched();bl();tmr();load();setInterval(tick,250);setInterval(sched,3e4);setInterval(load,9e4);
+olr();sched();bl();tmr();load();ping();setInterval(tick,250);setInterval(sched,3e4);setInterval(load,9e4);setInterval(ping,6e4);document.addEventListener("visibilitychange",function(){if(!document.hidden)ping()});
 </script>
 </body>
 </html>
