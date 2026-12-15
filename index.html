@@ -204,22 +204,22 @@ function bl(){var h="";["주간","일일","기타"].forEach(function(g){var L=[]
 function tmr(){var b=B[sel];$("#bp").hidden=!b;
  if(!b){$("#tm").innerHTML="<p class='note'>보스를 추가해 주세요.</p>";return}
  $("#bt").textContent=b.n+" 패턴 타이머";
- $("#tm").innerHTML=b.t.map(function(t,i){return"<div class='t' id='t"+i+"'><h3><span>"+esc(t.n)+(t.r?" 🔁":"")+"</span><button class='x' data-d='"+i+"' aria-label='삭제'>✕</button></h3><div class='n' id='n"+i+"'>"+mm(t.s)+"</div><div class='pg'><i id='p"+i+"'></i></div><div class='bar'><button class='b p' id='bs"+i+"' data-s='"+i+"'>▶ 시작</button><button class='b' id='bp"+i+"' data-p='"+i+"'>⏸ 일시정지</button><button class='b' data-r='"+i+"'>↻ 리셋</button></div></div>"}).join("")||"<p class='note'>아직 패턴이 없어요. 위에서 패턴 이름과 시간을 추가해 주세요.</p>";
+ $("#tm").innerHTML=b.t.map(function(t,i){return"<div class='t' id='tc"+i+"'><h3><span>"+esc(t.n)+(t.r?" 🔁":"")+"</span><button class='x' data-d='"+i+"' aria-label='삭제'>✕</button></h3><div class='n' id='tn"+i+"'>"+mm(t.s)+"</div><div class='pg'><i id='tg"+i+"'></i></div><div class='bar'><button class='b p' id='bs"+i+"' data-s='"+i+"'>▶ 시작</button><button class='b' id='bp"+i+"' data-p='"+i+"'>⏸ 일시정지</button><button class='b' data-r='"+i+"'>↻ 리셋</button></div></div>"}).join("")||"<p class='note'>아직 패턴이 없어요. 위에서 패턴 이름과 시간을 추가해 주세요.</p>";
  $("#tm").querySelectorAll("[data-s]").forEach(function(x){x.onclick=function(){prime();st(+x.dataset.s)}});
  $("#tm").querySelectorAll("[data-p]").forEach(function(x){x.onclick=function(){pz(+x.dataset.p)}});
  $("#tm").querySelectorAll("[data-r]").forEach(function(x){x.onclick=function(){prime();go(+x.dataset.r)}});
  $("#tm").querySelectorAll("[data-d]").forEach(function(x){x.onclick=function(){b.t.splice(+x.dataset.d,1);run={};said={};ps={};sv();bl();tmr()}});b.t.forEach(function(t,i){bt(i)})}
 function bt(i){var s=$("#bs"+i),p=$("#bp"+i);if(!s)return;var r=i in run,q=i in ps;s.textContent=r?"진행 중":q?"▶ 계속":"▶ 시작";s.disabled=r;p.disabled=!r}
-function go(i){run[i]=Date.now()+TL()[i].s*1000;said[i]={};delete ps[i];var g=$("#p"+i);if(g)g.style.width="0";var n=$("#n"+i);if(n)n.textContent=mm(TL()[i].s);bt(i)}
+function go(i){run[i]=Date.now()+TL()[i].s*1000;said[i]={};delete ps[i];var g=$("#tg"+i);if(g)g.style.width="0";var n=$("#tn"+i);if(n)n.textContent=mm(TL()[i].s);bt(i)}
 function st(i){if(i in run)return;if(i in ps){run[i]=Date.now()+ps[i];delete ps[i];bt(i)}else go(i)}
-function pz(i){if(!(i in run))return;ps[i]=Math.max(0,run[i]-Date.now());delete run[i];var e=$("#t"+i);if(e)e.className="t";bt(i)}
-function stp(i){delete run[i];delete ps[i];said[i]={};var n=$("#n"+i);if(n){n.textContent=mm(TL()[i].s);$("#p"+i).style.width="0";$("#t"+i).className="t";bt(i)}}
-function tick(){var now=Date.now();TL().forEach(function(t,i){if(!(i in run))return;var ms=run[i]-now,left=Math.ceil(ms/1000),el=$("#t"+i);if(!el)return;
- $("#n"+i).textContent=mm(Math.max(left,0));$("#p"+i).style.width=Math.min(100,Math.max(0,100-ms/(t.s*10)))+"%";el.className="t go"+(left<=5&&left>0?" blink":"");
+function pz(i){if(!(i in run))return;ps[i]=Math.max(0,run[i]-Date.now());delete run[i];var e=$("#tc"+i);if(e)e.className="t";bt(i)}
+function stp(i){delete run[i];delete ps[i];said[i]={};var n=$("#tn"+i);if(n){n.textContent=mm(TL()[i].s);$("#tg"+i).style.width="0";$("#tc"+i).className="t";bt(i)}}
+function tick(){var now=Date.now();TL().forEach(function(t,i){if(!(i in run))return;var ms=run[i]-now,left=Math.ceil(ms/1000),el=$("#tc"+i);if(!el)return;
+ $("#tn"+i).textContent=mm(Math.max(left,0));$("#tg"+i).style.width=Math.min(100,Math.max(0,100-ms/(t.s*10)))+"%";el.className="t go"+(left<=5&&left>0?" blink":"");
  var sd=said[i]=said[i]||{};
  if(t.s>ld&&left===ld&&!sd.a){sd.a=1;say(t.n+" "+ld+"초 전")}
  if(left<=3&&left>=1&&!sd[left]&&t.s>3){sd[left]=1;say(String(left))}
- if(left<=0){beep();say(t.n+" 지금!");if(t.r){go(i)}else{delete run[i];$("#n"+i).textContent="00:00";$("#p"+i).style.width="100%";el.className="t";bt(i)}}})}
+ if(left<=0){beep();say(t.n+" 지금!");if(t.r){go(i)}else{delete run[i];$("#tn"+i).textContent="00:00";$("#tg"+i).style.width="100%";el.className="t";bt(i)}}})}
 /* ---------- 지난 공대 ---------- */
 var HIST=null;
 function wk(iso){var k=kst(new Date(iso)),dw=(k.getUTCDay()+6)%7,a=new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-dw)),b=new Date(a.getTime()+6*864e5);return[a.getTime(),(a.getUTCMonth()+1)+"/"+a.getUTCDate()+" ~ "+(b.getUTCMonth()+1)+"/"+b.getUTCDate()+" 주"]}
