@@ -131,7 +131,7 @@ button{cursor:pointer}
 
 <main id="v3" hidden>
   <div class="c bar"><label for="hq"><b>닉네임 검색</b></label><input id="hq" placeholder="닉네임 (비우면 전체)" autocomplete="off"><button class="b" id="hme">내 기록</button>
-    <select id="hb" aria-label="보스"><option>전체</option><option>카텔</option><option>두꺼비</option><option>요괴</option></select></div>
+    <select id="hb" aria-label="보스"><option>전체</option><option>카텔</option><option>두꺼비</option><option>요괴</option><option>반레온</option></select></div>
   <div class="c" id="hs"></div>
   <div id="hl"></div>
   <p class="note" id="hst">매주 초기화되는 공대의 참가자와 스펙은 일정이 시작되면 자동으로 기록돼요.</p>
@@ -143,9 +143,10 @@ button{cursor:pointer}
     <button class="b" id="mt">🔊 소리 켜짐</button>
     <label>볼륨 <input type="range" id="vol" min="0" max="1" step="0.05"></label>
     <label>음성 안내 <select id="ld"><option value="3">3초 전</option><option value="5">5초 전</option><option value="10">10초 전</option></select></label>
-    <button class="b" id="test">음성 테스트</button><button class="b" id="trf">↻ 목록 새로고침</button>
+    <button class="b" id="test">음성 테스트</button><button class="b" id="pipb">🗗 PIP 띄우기</button><button class="b" id="trf">↻ 목록 새로고침</button>
   </div>
   <p class="note" id="tst"></p>
+  <p class="note">🗗 PIP: Chrome·Edge(PC)에서는 항상 위에 떠 있는 작은 창으로, 다른 브라우저에서는 작은 팝업 창으로 열려요. 타이머가 이 탭에서 돌아가니 이 탭은 닫지 말고 열어 두세요.</p>
   <div id="bl"></div>
   <div class="c" id="bp">
     <div class="bar" style="justify-content:space-between"><h2 id="bt" style="margin:0"></h2><button class="b" id="bdel">이 보스 삭제</button></div>
@@ -156,6 +157,7 @@ button{cursor:pointer}
   <div class="tm" id="tm"></div>
   <div class="c" style="margin-top:14px"><h2>보스 추가</h2><div class="bar"><input id="bn" placeholder="보스 이름"><input id="bm" placeholder="제한시간 (예: 1시간 30분)"><select id="bg" aria-label="구분"><option>주간</option><option>일일</option><option>기타</option></select><button class="b p" id="badd">+ 보스 추가</button></div></div>
 </main>
+<p class="note" style="text-align:center">화면 버전 2026-12-15-d</p>
 </div>
 
 <script>
@@ -178,7 +180,8 @@ function ics(r,iso){var a=new Date(iso),z=function(d){return d.toISOString().rep
  var l=document.createElement("a");l.href=URL.createObjectURL(new Blob([s],{type:"text/calendar"}));l.download="raid.ics";l.click()}
 
 /* ---------- 일정 ---------- */
-function bf(){var h="";["전체","카텔","두꺼비","요괴"].forEach(function(b){h+="<button class='chip"+(b===boss?" on":"")+"' data-b='"+b+"'>"+b+"</button>"});h+="<label class='chip'><input type='checkbox' id='onlyme'"+(onlyme?" checked":"")+"> 내 일정만</label>";$("#bf").innerHTML=h;
+function bossList(){var f=["카텔","두꺼비","요괴","반레온"],ex=[];RAIDS.forEach(function(r){if(f.indexOf(r.b)<0&&ex.indexOf(r.b)<0)ex.push(r.b)});return["전체"].concat(f,ex)}
+function bf(){var h="";bossList().forEach(function(b){h+="<button class='chip"+(b===boss?" on":"")+"' data-b='"+b+"'>"+b+"</button>"});h+="<label class='chip'><input type='checkbox' id='onlyme'"+(onlyme?" checked":"")+"> 내 일정만</label>";$("#bf").innerHTML=h;
  $("#bf").querySelectorAll("[data-b]").forEach(function(e){e.onclick=function(){boss=e.dataset.b;sched()}});$("#onlyme").onchange=function(){onlyme=this.checked;sched()}}
 var onlyme=false;
 function sched(){bf();wkSum();var now=Date.now(),L=[];
@@ -203,7 +206,7 @@ function sched(){bf();wkSum();var now=Date.now(),L=[];
 function load(){fetch(API_URL).then(function(r){return r.json()}).then(function(d){if(!d||!d.raids)throw 0;RAIDS=d.raids;CK=d.ck||{};LS.s("raids",RAIDS);var k=kst(new Date(d.updated));$("#st").textContent="시트와 연결됨 · 마지막 갱신 "+(k.getUTCMonth()+1)+"/"+k.getUTCDate()+" "+p2(k.getUTCHours())+":"+p2(k.getUTCMinutes())+" (KST)";sched()}).catch(function(){$("#st").textContent="시트에 연결하지 못해 저장된 내용을 보여주고 있어요."})}
 
 /* ---------- 타이머 (보스별) ---------- */
-var ps={},HL=LS.g("bosses",null)!==null,B=LS.g("bosses",null)||[{n:"카텔",g:"주간",lim:"",t:[]},{n:"두꺼비",g:"주간",lim:"",t:[]},{n:"요괴",g:"주간",lim:"",t:[]},{n:"자유 타이머",g:"기타",lim:"직접 만들어 쓰기",t:[{n:"예시 30초",s:30,r:1},{n:"예시 1분",s:60,r:0}]}],
+var PIPW=null,ps={},HL=LS.g("bosses",null)!==null,B=LS.g("bosses",null)||[{n:"카텔",g:"주간",lim:"",t:[]},{n:"두꺼비",g:"주간",lim:"",t:[]},{n:"요괴",g:"주간",lim:"",t:[]},{n:"자유 타이머",g:"기타",lim:"직접 만들어 쓰기",t:[{n:"예시 30초",s:30,r:1},{n:"예시 1분",s:60,r:0}]}],
 sel=LS.g("sel",0),run={},said={},vol=LS.g("vol",0.8),mute=LS.g("mute",false),ld=LS.g("ld",3),ac;
 if(sel>=B.length)sel=0;
 function TL(){return B[sel]?B[sel].t:[]}
@@ -229,7 +232,7 @@ function tmr(){var b=B[sel];$("#bp").hidden=!b;
  $("#tm").querySelectorAll("[data-s]").forEach(function(x){x.onclick=function(){prime();st(+x.dataset.s)}});
  $("#tm").querySelectorAll("[data-p]").forEach(function(x){x.onclick=function(){pz(+x.dataset.p)}});
  $("#tm").querySelectorAll("[data-r]").forEach(function(x){x.onclick=function(){prime();go(+x.dataset.r)}});
- $("#tm").querySelectorAll("[data-d]").forEach(function(x){x.onclick=function(){b.t.splice(+x.dataset.d,1);run={};said={};ps={};sv();bl();tmr()}});b.t.forEach(function(t,i){bt(i)})}
+ $("#tm").querySelectorAll("[data-d]").forEach(function(x){x.onclick=function(){b.t.splice(+x.dataset.d,1);run={};said={};ps={};sv();bl();tmr()}});b.t.forEach(function(t,i){bt(i)});if(PIPW)pipRender()}
 function bt(i){var s=$("#bs"+i),p=$("#bp"+i);if(!s)return;var r=i in run,q=i in ps;s.textContent=r?"진행 중":q?"▶ 계속":"▶ 시작";s.disabled=r;p.disabled=!r}
 function go(i){run[i]=Date.now()+TL()[i].s*1000;said[i]={};delete ps[i];var g=$("#tg"+i);if(g)g.style.width="0";var n=$("#tn"+i);if(n)n.textContent=mm(TL()[i].s);bt(i)}
 function st(i){if(i in run)return;if(i in ps){run[i]=Date.now()+ps[i];delete ps[i];bt(i)}else go(i)}
@@ -241,6 +244,31 @@ function tick(){var now=Date.now();TL().forEach(function(t,i){if(!(i in run))ret
  if(t.s>ld&&left===ld&&!sd.a){sd.a=1;say(t.n+" "+ld+"초 전")}
  if(left<=3&&left>=1&&!sd[left]&&t.s>3){sd[left]=1;say(String(left))}
  if(left<=0){beep();say(t.n+" 지금!");if(t.r){go(i)}else{delete run[i];$("#tn"+i).textContent="00:00";$("#tg"+i).style.width="100%";el.className="t";bt(i)}}})}
+/* ---------- PIP (작은 창) ---------- */
+function pipHtml(){var b=B[sel];return"<div class='w pip'><div class='bar' style='margin-bottom:8px'><select id='psel' aria-label='보스'>"+B.map(function(x,i){return"<option value='"+i+"'"+(i===sel?" selected":"")+">"+esc(x.n)+"</option>"}).join("")+"</select><button class='b p' id='pall'>▶ 전체</button></div>"+
+ (b&&b.t.length?b.t.map(function(t,i){return"<div class='t' id='pc"+i+"'><h3><span>"+esc(t.n)+(t.r?" 🔁":"")+"</span></h3><div class='n' id='pn"+i+"'>"+mm(t.s)+"</div><div class='pg'><i id='pg"+i+"'></i></div><div class='bar'><button class='b p' id='ps"+i+"'>▶ 시작</button><button class='b' id='pp"+i+"'>⏸</button><button class='b' id='pr"+i+"'>↻</button></div></div>"}).join(""):"<p class='note'>이 보스에는 패턴이 없어요.</p>")+"</div>"}
+function pipRender(){var w=PIPW;if(!w||w.closed){PIPW=null;return}var d=w.document;d.body.innerHTML=pipHtml();
+ d.getElementById("psel").onchange=function(){sel=+this.value;LS.s("sel",sel);run={};said={};ps={};bl();tmr()};
+ d.getElementById("pall").onclick=function(){prime();TL().forEach(function(t,i){go(i)})};
+ TL().forEach(function(t,i){d.getElementById("ps"+i).onclick=function(){prime();st(i)};d.getElementById("pp"+i).onclick=function(){pz(i)};d.getElementById("pr"+i).onclick=function(){prime();go(i)}});
+ pipUpdate()}
+function pipUpdate(){var w=PIPW;if(!w||w.closed){PIPW=null;return}var d=w.document,g=function(x){return d.getElementById(x)},m=function(s){return document.querySelector(s)};
+ TL().forEach(function(t,i){var c=g("pc"+i),a=m("#tn"+i);if(!c||!a)return;var s=m("#bs"+i),p=m("#bp"+i);
+  g("pn"+i).textContent=a.textContent;g("pg"+i).style.width=m("#tg"+i).style.width;c.className=m("#tc"+i).className;g("ps"+i).textContent=s.textContent;g("ps"+i).disabled=s.disabled;g("pp"+i).disabled=p.disabled})}
+function setupPip(w){PIPW=w;var d=w.document;d.title="사계절 라운지 타이머";
+ document.querySelectorAll("style").forEach(function(s){d.head.appendChild(s.cloneNode(true))});
+ var th=document.documentElement.getAttribute("data-t");if(th)d.documentElement.setAttribute("data-t",th);
+ var x=d.createElement("style");x.textContent=".pip{padding:8px}.pip .t{padding:8px 10px;margin-bottom:8px}.pip .t h3{font-size:15px}.pip .t .n{font-size:32px;margin:2px 0}.pip .pg{height:10px;margin-bottom:6px}.pip .bar{gap:4px;justify-content:center}.pip .b{padding:4px 10px;font-size:13px}body{font-size:15px}";d.head.appendChild(x);
+ pipRender();
+ w.setInterval(function(){tick();pipUpdate()},250); /* 이 탭이 백그라운드여도 작은 창에서 계속 갱신 */
+ w.addEventListener("pagehide",function(){PIPW=null})}
+async function openPip(){
+ try{
+  if(PIPW&&!PIPW.closed){PIPW.focus();return}
+  if(window.documentPictureInPicture){setupPip(await documentPictureInPicture.requestWindow({width:330,height:440}))}
+  else{var p=window.open("","lounge_pip","popup=yes,width=330,height=440");if(!p){alert("팝업이 차단돼 있어요. 주소창 오른쪽의 팝업 허용을 눌러 주세요.");return}
+   p.document.open();p.document.write("<!DOCTYPE html><html lang='ko'><head><meta charset='utf-8'><title>사계절 라운지 타이머</title></head><body></body></html>");p.document.close();setupPip(p)}
+ }catch(e){alert("PIP 창을 열 수 없어요: "+e.message)}}
 /* ---------- 지난 공대 ---------- */
 var HIST=null;
 function wk(iso){var k=kst(new Date(iso)),dw=(k.getUTCDay()+6)%7,a=new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-dw)),b=new Date(a.getTime()+6*864e5);return[a.getTime(),(a.getUTCMonth()+1)+"/"+a.getUTCDate()+" ~ "+(b.getUTCMonth()+1)+"/"+b.getUTCDate()+" 주"]}
@@ -260,7 +288,7 @@ var SPEC=null,sjob="전체",JO=["나로","캡틴","보마","신궁","히어로",
 function num(x){var t=String(x||"").trim();if(!/^[\d.,]+$/.test(t))return null;var v=parseFloat(t.replace(/,/g,""));return isNaN(v)?null:v}
 function val(m,k){if(k==="bo")return num(m.bo);if(k==="lv")return num(m.lv);var a=num(m.bm),b=num(m.b75);return a===null?b:(b===null?a:Math.max(a,b))}
 var SPERR="",OLD="Apps Script가 최신 버전으로 배포되지 않았어요. 배포 → 배포 관리 → 연필 → 새 버전 → 배포를 해주세요.";
-function loadS(){SPERR="";fetch(API_URL+"?mode=spec").then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d.specs))throw"old";SPEC=d.specs;LS.s("spec",SPEC);spec()}).catch(function(e){SPEC=LS.g("spec",[]);SPERR=e==="old"?OLD:"스펙을 불러오지 못했어요. 인터넷 연결이나 웹 앱 배포 설정(모든 사용자)을 확인해 주세요.";spec();$("#sst").textContent=SPERR})}
+function loadS(){SPERR="";fetch(API_URL+"?mode=spec").then(function(r){return r.json()}).then(function(d){if(!Array.isArray(d.specs))throw"old";SPEC=d.specs;LS.s("spec",SPEC);if(!SPEC.length)SPERR="웹 앱이 스펙리스트에서 0건을 읽어왔어요. 시트의 ‘스펙리스트’ 탭 이름과, 5행부터 닉네임(B열)·직업(D열)이 적혀 있는지 확인해 주세요.";spec()}).catch(function(e){SPEC=LS.g("spec",[]);SPERR=e==="old"?OLD:"스펙을 불러오지 못했어요. 인터넷 연결이나 웹 앱 배포 설정(모든 사용자)을 확인해 주세요.";spec();$("#sst").textContent=SPERR})}
 function rank(list,k){var L=list.map(function(m){return{m:m,v:val(m,k)}});L.sort(function(a,b){return a.v===null?(b.v===null?0:1):(b.v===null?-1:b.v-a.v)});
  L.forEach(function(x){x.r=x.v===null?0:1+L.filter(function(y){return y.v!==null&&y.v>x.v}).length});return L}
 function spec(){var k=$("#sk").value,q=$("#sq").value.trim(),all=SPEC||[],by={};all.forEach(function(m){(by[m.job]=by[m.job]||[]).push(m)});
@@ -339,7 +367,7 @@ function snd(){$("#mt").textContent=mute?"🔇 소리 꺼짐":"🔊 소리 켜�
 $("#mt").onclick=function(){mute=!mute;LS.s("mute",mute);snd()};snd();
 $("#vol").value=vol;$("#vol").oninput=function(){vol=+this.value;LS.s("vol",vol)};
 $("#ld").value=ld;$("#ld").onchange=function(){ld=+this.value;LS.s("ld",ld)};
-$("#trf").onclick=loadT;$("#test").onclick=function(){prime();beep();say("테스트입니다. 패턴 10초 전")};
+$("#trf").onclick=loadT;$("#pipb").onclick=openPip;$("#test").onclick=function(){prime();beep();say("테스트입니다. 패턴 10초 전")};
 $("#add").onclick=function(){var b=B[sel];if(!b)return;var q=(+$("#am").value||0)*60+(+$("#as").value||0);if(q<1)return;b.t.push({n:$("#an").value.trim()||"패턴 "+(b.t.length+1),s:q,r:$("#ar").checked?1:0});$("#an").value="";sv();bl();tmr()};
 $("#badd").onclick=function(){var n=$("#bn").value.trim();if(!n)return;B.push({n:n,g:$("#bg").value,lim:$("#bm").value.trim(),t:[]});sel=B.length-1;$("#bn").value="";$("#bm").value="";run={};said={};ps={};sv();bl();tmr()};
 $("#bdel").onclick=function(){var b=B[sel];if(!b||!confirm("“"+b.n+"” 보스와 패턴을 삭제할까요?"))return;B.splice(sel,1);sel=0;run={};said={};ps={};sv();bl();tmr()};
